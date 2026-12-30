@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Nazorat</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+:root{
+  color-scheme:light;
+  --tint:#007aff;--red:#ff3b30;--orange:#ff9500;--green:#34c759;
+  --tint-wash:rgba(0,122,255,.14);--red-wash:rgba(255,59,48,.14);--orange-wash:rgba(255,149,0,.16);--green-wash:rgba(52,199,89,.14);
+  --bg:#f2f2f7;--card:#ffffff;--track:rgba(118,118,128,.18);
+  --label:#000000;--label2:rgba(60,60,67,.6);--sep:rgba(60,60,67,.22);
+  --glass:rgba(255,255,255,.52);--glass-chrome:rgba(255,255,255,.68);
+  --glass-border:rgba(255,255,255,.55);--glass-hi:rgba(255,255,255,.55);
+  --glass-shadow:inset 0 1px 0 var(--glass-hi),0 8px 30px rgba(31,38,42,.12);
+  --glow1:rgba(255,159,107,.28);--glow2:rgba(124,107,255,.24);
+  --r:14px;--rl:20px;--rs:10px;
+  --tr:.2s cubic-bezier(.4,0,.2,1);
+  --ff:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,sans-serif
+}
+[data-theme=dark]{
+  color-scheme:dark;
+  --tint:#0a84ff;--red:#ff453a;--orange:#ff9f0a;--green:#30d158;
+  --tint-wash:rgba(10,132,255,.2);--red-wash:rgba(255,69,58,.18);--orange-wash:rgba(255,159,10,.2);--green-wash:rgba(48,209,88,.18);
+  --bg:#000000;--card:#1c1c1e;--track:rgba(118,118,128,.28);
+  --label:#ffffff;--label2:rgba(235,235,245,.6);--sep:rgba(84,84,88,.5);
+  --glass:rgba(30,30,33,.46);--glass-chrome:rgba(18,18,20,.58);
+  --glass-border:rgba(255,255,255,.1);--glass-hi:rgba(255,255,255,.08);
+  --glass-shadow:inset 0 1px 0 var(--glass-hi),0 8px 30px rgba(0,0,0,.55);
+  --glow1:rgba(255,140,90,.22);--glow2:rgba(110,130,255,.22)
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{font-family:var(--ff);background:transparent;color:var(--label);line-height:1.4;transition:color var(--tr);min-height:100vh}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+.mono{font-variant-numeric:tabular-nums}
+button,input,select{font-family:inherit}
+
+/* wallpaper: near-black/near-white, just two faint corner glows — glass stays the focus */
+.wallpaper{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:var(--bg);transition:background var(--tr)}
+.wallpaper::before{
+  content:"";position:absolute;inset:-10%;
+  background:
+    radial-gradient(circle at 6% 4%, var(--glow1) 0%, transparent 30%),
+    radial-gradient(circle at 94% 92%, var(--glow2) 0%, transparent 32%);
+  filter:blur(90px);
+  transition:background var(--tr);
+  animation:wallpaper-drift 34s ease-in-out infinite
+}
+@keyframes wallpaper-drift{
+  0%,100%{transform:translate(0,0) scale(1)}
+  50%{transform:translate(1%,-1%) scale(1.03)}
+}
+@media (prefers-reduced-motion: reduce){
+  .wallpaper::before{animation:none}
+}
+
+/* navbar */
+.navbar{position:sticky;top:0;z-index:60;background:var(--glass-chrome);backdrop-filter:blur(26px) saturate(1.8);-webkit-backdrop-filter:blur(26px) saturate(1.8);border-bottom:.5px solid var(--glass-border)}
+.navbar-inner{display:flex;align-items:center;height:44px;gap:10px;max-width:1180px;margin:0 auto;padding:0 16px}
+.navbar-title{font-size:17px;font-weight:600;flex:1;text-align:center}
+.navbar-btn{width:30px;height:30px;border-radius:50%;border:none;background:var(--track);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--label);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12.5px;transition:opacity var(--tr)}
+.navbar-btn:active{opacity:.6}
+.isun{display:none}.imoon{display:block}
+[data-theme=dark] .isun{display:block}[data-theme=dark] .imoon{display:none}
+
+.content{padding:0 0 34px}
+@media(max-width:859px){.content{padding-bottom:calc(78px + env(safe-area-inset-bottom))}}
+
+.page{padding:0 16px}
+.page[hidden]{display:none}
+.large-title{font-size:32px;font-weight:800;letter-spacing:-.02em;padding:14px 2px 14px}
+
+/* stat row */
+.hstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+.sbox{background:var(--glass);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);border:1px solid var(--glass-border);box-shadow:var(--glass-shadow);border-radius:var(--r);padding:12px 6px;text-align:center}
+.snum{font-size:20px;font-weight:800;color:var(--tint);line-height:1}
+.snum.warn{color:var(--red)}
+.slbl{font-size:10px;color:var(--label2);margin-top:3px;letter-spacing:.01em}
+
+/* apple grouped form */
+.ios-form{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
+
+.ios-search{display:flex;align-items:center;gap:9px;background:var(--glass);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);border:1px solid var(--glass-border);box-shadow:var(--glass-shadow);border-radius:var(--r);padding:10px 14px;margin-bottom:12px;color:var(--label2);font-size:13px}
+.ios-search input{flex:1;border:none;background:transparent;color:var(--label);font-size:15px}
+.ios-search input::placeholder{color:var(--label2)}
+.ios-search input:focus-visible{outline:none}
+
+.section-hd{font-size:12px;font-weight:700;color:var(--label2);text-transform:uppercase;letter-spacing:.05em;margin:18px 4px 8px;padding:0 2px}
+.section:first-child .section-hd{margin-top:0}
+.ppill.cat{background:var(--track);color:var(--label2)}
+.ios-text{width:100%;border:1px solid var(--glass-border);background:var(--glass);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);box-shadow:var(--glass-shadow);border-radius:var(--r);padding:13px 14px;font-size:15px;color:var(--label)}
+.ios-text:focus-visible{outline:2px solid var(--tint);outline-offset:1px}
+.ios-text::placeholder{color:var(--label2)}
+.ios-group{background:var(--glass);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);border:1px solid var(--glass-border);box-shadow:var(--glass-shadow);border-radius:var(--r);overflow:hidden}
+.ios-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;position:relative}
+.ios-row + .ios-row::before{content:"";position:absolute;top:0;left:14px;right:0;height:.5px;background:var(--sep)}
+.ios-label{font-size:15px;color:var(--label);display:flex;align-items:center;gap:9px}
+.ios-label i{color:var(--tint);font-size:13px;width:16px;text-align:center}
+.ios-value-input{border:none;background:transparent;color:var(--tint);font-size:14.5px;font-weight:600;text-align:right;padding:0;font-family:inherit;color-scheme:inherit}
+.ios-value-input:focus-visible{outline:none}
+.ios-value-input::-webkit-calendar-picker-indicator{cursor:pointer;border-radius:6px;padding:4px;opacity:.8;transition:opacity var(--tr),background var(--tr)}
+.ios-value-input::-webkit-datetime-edit{color:var(--tint)}
+.ios-row-50{display:grid;grid-template-columns:1fr 1fr}
+.ios-row-50 .ios-value-input{width:100%;pointer-events:none}
+input[type=number].ios-value-input{width:54px}
+.ios-picker-row{cursor:pointer}
+.sheet-overlay{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+.sheet-overlay[hidden]{display:none}
+.sheet{width:100%;max-width:340px;background:var(--card);border:1px solid var(--glass-border);border-radius:var(--r);padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.sheet-hd{font-size:16px;font-weight:700;color:var(--label);margin-bottom:14px}
+.sheet-row{display:flex;gap:8px;margin-bottom:10px}
+.sheet-row .dt-date-input{width:100%;text-align:center;font-weight:600}
+.sheet-time-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:14px}
+.dt-time-select{appearance:none;-webkit-appearance:none;cursor:pointer;width:84px;text-align:center;border:1px solid var(--glass-border);background:var(--glass);box-shadow:var(--glass-shadow);border-radius:var(--r);padding:14px 6px;font-size:22px;font-weight:700;color:var(--label);font-family:inherit}
+.dt-time-select option:disabled{color:var(--label2);opacity:.4}
+.dt-colon{font-size:22px;font-weight:700;color:var(--label2)}
+.sheet-err{color:var(--red);font-size:12.5px;min-height:16px;margin-bottom:6px}
+.sheet-actions{display:flex;gap:10px;margin-top:10px}
+.sheet-actions button{flex:1}
+.sheet-clear{background:var(--track);color:var(--label);border:none;border-radius:var(--r);padding:14px;font-size:14.5px;font-weight:600;cursor:pointer}
+.ios-cat-input{flex:1;min-width:0;border:none;background:transparent;color:var(--label);font-size:14.5px;font-weight:500;text-align:left;padding:0;font-family:inherit}
+.ios-cat-input::placeholder{color:var(--label2)}
+.ios-cat-input:focus-visible{outline:none}
+.filters.wrap{flex-wrap:wrap}
+.filters.wrap .filt{flex:none}
+.ios-seg-row{padding-bottom:8px}
+.ios-seg{display:flex;gap:3px;background:var(--track);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:9px;padding:3px;margin:0 10px 10px}
+.ios-seg.wrap2{display:grid;grid-template-columns:repeat(2,1fr)}
+.ios-seg button{flex:1;border:none;background:transparent;color:var(--label2);font-size:12px;font-weight:600;padding:7px 4px;border-radius:7px;cursor:pointer;transition:all var(--tr)}
+.ios-seg button.active{background:var(--card);color:var(--label);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.ios-seg button[data-p=shoshilinch].active{color:var(--red)}
+.ios-seg button[data-p=muhim].active{color:var(--orange)}
+.ios-seg button[data-p=oddiy].active{color:var(--green)}
+.persist-btn.active{color:var(--red)}
+.rpill.persist{background:var(--red-wash);color:var(--red)}
+.ios-submit{width:100%;background:var(--tint);color:#fff;border:none;border-radius:var(--r);padding:14px;font-size:15.5px;font-weight:600;cursor:pointer;transition:opacity var(--tr)}
+.ios-submit:active{opacity:.7}
+
+/* segmented filter (pill tabs above a list) */
+.filters{display:flex;gap:3px;background:var(--track);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:9px;padding:3px;margin-bottom:12px}
+.filt{flex:1;padding:6px 8px;font-size:12.5px;font-weight:600;color:var(--label2);cursor:pointer;border:none;background:transparent;border-radius:7px;transition:all var(--tr)}
+.filt.active{background:var(--card);color:var(--label);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+
+.toolbar{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.item-num{flex:none;width:18px;padding-top:3px;text-align:right;font-size:11.5px;font-weight:700;color:var(--label2)}
+.tbarbtn{display:inline-flex;align-items:center;gap:6px;border:none;background:var(--track);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--label2);font-size:11.5px;font-weight:600;padding:7px 12px;border-radius:100px;cursor:pointer;transition:all var(--tr)}
+.collapse-toggle:not([hidden]){display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;border:none;background:var(--track);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--label2);font-size:11.5px;font-weight:600;padding:9px 12px;border-radius:100px;cursor:pointer;transition:all var(--tr)}
+.tbarbtn.active{background:var(--tint-wash);color:var(--tint)}
+.tedit{font-size:15px;background:var(--track);border:1px solid var(--tint);border-radius:8px;padding:3px 8px;color:var(--label);width:100%}
+
+/* grouped list (to-do + reminders share this) */
+ul.tlist,ul.rlist{list-style:none;background:var(--glass);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);border:1px solid var(--glass-border);box-shadow:var(--glass-shadow);border-radius:var(--r);overflow:hidden}
+.titem,.ritem{display:flex;gap:11px;align-items:flex-start;padding:12px 14px;position:relative}
+.titem + .titem::before,.ritem + .ritem::before{content:"";position:absolute;top:0;left:14px;right:0;height:.5px;background:var(--sep)}
+.titem:active,.ritem:active{background:var(--track)}
+.ritem.paused{opacity:.5}
+
+.box{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--label2);flex:none;margin-top:1px;cursor:pointer;display:flex;align-items:center;justify-content:center;background:transparent;transition:background .32s cubic-bezier(.34,1.56,.64,1),border-color .32s cubic-bezier(.34,1.56,.64,1),transform .32s cubic-bezier(.34,1.56,.64,1);position:relative}
+.titem.done .box{background:var(--green);border-color:var(--green);color:#fff}
+.check-icon{width:12px;height:12px;display:none}
+.titem.done .check-icon{display:block}
+.box.checking{background:var(--green);border-color:var(--green);color:#fff;transform:scale(1.18)}
+.box.checking .check-icon{display:block}
+@keyframes check-draw{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+.box.checking .check-icon path{stroke-dasharray:24;stroke-dashoffset:24;animation:check-draw .3s cubic-bezier(.34,1.56,.64,1) .05s forwards}
+/* countdown ring — plain SVG stroke-dashoffset (no CSS @property) so it also animates
+   inside older/Telegram in-app WebViews, not just modern desktop browsers */
+.box>.ring-svg{position:absolute;top:50%;left:50%;width:30px;height:30px;margin:-15px 0 0 -15px;display:block;pointer-events:none;transform:rotate(-90deg)}
+.ring-track,.ring-progress{fill:none;stroke-width:2.2}
+.ring-track{stroke:transparent}
+.box-ticking .ring-track{stroke:var(--track)}
+.ring-progress{stroke:transparent;transition:stroke .6s ease}
+.box-ticking .ring-progress{stroke:var(--green)}
+.box.u-warn .ring-progress{stroke:var(--orange)}
+.box.u-danger .ring-progress{stroke:var(--red)}
+@keyframes ring-drain-svg{from{stroke-dashoffset:var(--dash-start,0)}to{stroke-dashoffset:var(--dash-full,82)}}
+.box-ticking .ring-progress{animation:ring-drain-svg linear forwards;animation-duration:var(--dur,0s)}
+@keyframes box-pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,59,48,.35)}50%{box-shadow:0 0 0 4px rgba(255,59,48,0)}}
+.box-overdue{border-color:var(--red);animation:box-pulse 2.4s ease-in-out infinite}
+.countdown{font-weight:600}
+.countdown.u-ok{color:var(--green)}
+.countdown.u-warn{color:var(--orange)}
+.countdown.u-danger{color:var(--red)}
+@media (prefers-reduced-motion: reduce){
+  .box-overdue{animation:none}
+}
+.tbody,.rbody{flex:1;min-width:0}
+.trow,.rrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ttext,.rtext{font-size:15px;word-break:break-word}
+.rtext{font-weight:500}
+.titem.done .ttext{text-decoration:line-through;color:var(--label2)}
+.ppill,.rpill{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;padding:2px 8px;border-radius:100px;white-space:nowrap}
+.ppill.shoshilinch{background:var(--red-wash);color:var(--red)}
+.ppill.muhim{background:var(--orange-wash);color:var(--orange)}
+.ppill.oddiy{background:var(--green-wash);color:var(--green)}
+.rpill.recur{background:var(--tint-wash);color:var(--tint)}
+.rpill.status-paused{background:var(--red-wash);color:var(--red)}
+.tmeta,.rmeta{font-size:12px;color:var(--label2);margin-top:3px;display:flex;gap:9px}
+.tmeta .due.overdue{color:var(--red);font-weight:700}
+.ractions{display:flex;align-items:center;gap:10px;flex:none}
+.ricon{width:26px;height:26px;border:none;background:none;color:var(--tint);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center}
+.ricon:active{opacity:.5}
+.ricon.danger{color:var(--red)}
+
+.ios-switch{position:relative;width:46px;height:28px;border-radius:14px;background:var(--track);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;flex:none;transition:background .18s}
+.ios-switch.on{background:var(--green)}
+.ios-switch .knob{position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 3px 6px rgba(0,0,0,.28);transition:transform .18s}
+.ios-switch.on .knob{transform:translateX(18px)}
+
+.empty{padding:40px 16px 46px;text-align:center;color:var(--label2);font-size:13.5px;background:var(--glass);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);border:1px solid var(--glass-border);box-shadow:var(--glass-shadow);border-radius:var(--r)}
+
+footer.note{margin-top:18px;color:var(--label2);font-size:11px;text-align:center;padding:0 4px}
+
+/* bottom tab bar (mobile) */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;background:var(--glass-chrome);backdrop-filter:blur(26px) saturate(1.8);-webkit-backdrop-filter:blur(26px) saturate(1.8);border-top:.5px solid var(--glass-border);padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;color:var(--label2);cursor:pointer;padding:4px 0}
+.tab i{font-size:21px}
+.tab span{font-size:10px;font-weight:600}
+.tab.active{color:var(--tint)}
+
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:12px;background:var(--glass-chrome);backdrop-filter:blur(26px) saturate(1.8);-webkit-backdrop-filter:blur(26px) saturate(1.8);border:1px solid var(--glass-border);box-shadow:var(--glass-shadow);border-radius:100px;padding:10px 8px 10px 16px;font-size:13.5px;color:var(--label)}
+.toast[hidden]{display:none}
+.toast button{background:none;border:none;color:var(--tint);font-weight:700;font-size:13.5px;padding:6px 10px;cursor:pointer}
+@media(min-width:860px){.toast{bottom:24px}}
+
+/* hover (pointer devices only — avoids sticky hover on touch) */
+@media (hover:hover) and (pointer:fine){
+  .titem:hover,.ritem:hover{background:var(--track)}
+  .ios-picker-row:hover{background:var(--track)}
+  .tab:hover{color:var(--tint)}
+  .filt:hover:not(.active){color:var(--label)}
+  .tbarbtn:hover{background:var(--tint-wash);color:var(--tint)}
+  .ricon:hover{background:var(--track);border-radius:8px}
+  .navbar-btn:hover{background:var(--tint-wash);color:var(--tint)}
+  .ios-submit:hover{opacity:.88}
+  .ios-value-input::-webkit-calendar-picker-indicator:hover{opacity:1;background:var(--track)}
+  .toast button:hover{opacity:.7}
+}
+
+/* wide screens: side-by-side, no tab bar */
+@media(min-width:860px){
+  .tabbar{display:none}
+  .content{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:20px 16px 60px;max-width:1180px;margin:0 auto}
+  .page{display:block !important;padding:0}
+  .navbar-title{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wallpaper" aria-hidden="true"></div>
+<header class="navbar">
+  <div class="navbar-inner">
+    <span class="navbar-title" id="navbar-title">To do</span>
+    <button class="navbar-btn" id="theme-toggle" aria-label="Mavzuni almashtirish" style="margin-left:auto">
+      <i class="fa-solid fa-sun isun"></i>
+      <i class="fa-solid fa-moon imoon"></i>
+    </button>
+  </div>
+</header>
+
+<main class="content">
+  <section class="page" id="page-todos">
+    <h1 class="large-title">To do</h1>
+
+    <div class="hstats">
+      <div class="sbox"><div class="snum mono" id="stat-open">0</div><div class="slbl">Ochiq</div></div>
+      <div class="sbox"><div class="snum mono" id="stat-done">0</div><div class="slbl">Bajarilgan</div></div>
+      <div class="sbox"><div class="snum mono" id="stat-today">0</div><div class="slbl">Bugungi</div></div>
+      <div class="sbox"><div class="snum mono warn" id="stat-overdue">0</div><div class="slbl">Kechikkan</div></div>
+    </div>
+
+    <form class="ios-form" id="todo-form">
+      <input type="text" id="todo-input" class="ios-text" placeholder="Nima qilish kerak?" autocomplete="off" />
+      <div class="ios-group">
+        <div class="ios-row ios-row-50 ios-picker-row" data-target="todo-due">
+          <span class="ios-label"><i class="fa-regular fa-calendar"></i> Muddat</span>
+          <input type="datetime-local" id="todo-due" class="ios-value-input" aria-label="Muddat">
+        </div>
+        <div class="ios-row ios-picker-row" data-target="todo-cat">
+          <span class="ios-label"><i class="fa-solid fa-tag"></i> Kategoriya</span>
+          <input type="text" id="todo-cat" class="ios-cat-input" placeholder="Masalan: ish, uy" aria-label="Kategoriya">
+        </div>
+      </div>
+      <div class="ios-seg" id="pri-select">
+        <button type="button" data-p="oddiy" class="active">Oddiy</button>
+        <button type="button" data-p="muhim">Muhim</button>
+        <button type="button" data-p="shoshilinch">Shoshilinch</button>
+      </div>
+      <button type="submit" class="ios-submit">Vazifa qo'shish</button>
+    </form>
+
+    <div class="ios-search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" id="todo-search" placeholder="Qidirish…" autocomplete="off">
+    </div>
+
+    <div class="filters" role="tablist">
+      <button type="button" class="filt active" data-filter="all">Hammasi</button>
+      <button type="button" class="filt" data-filter="open">Ochiq</button>
+      <button type="button" class="filt" data-filter="done">Bajarilgan</button>
+    </div>
+    <div class="filters wrap" id="cat-filters" role="tablist" hidden></div>
+    <div class="toolbar">
+      <button type="button" class="tbarbtn" id="sort-toggle"><i class="fa-solid fa-arrow-down-wide-short"></i> Muhimlik bo'yicha</button>
+      <button type="button" class="tbarbtn" id="clear-done"><i class="fa-solid fa-broom"></i> Tozalash</button>
+    </div>
+
+    <div id="todo-list"></div>
+    <p class="empty" id="empty-msg" hidden>Hozircha bo'sh. Yuqoridan birinchi ishni qo'shing.</p>
+    <button type="button" class="collapse-toggle" id="todos-more" hidden></button>
+  </section>
+
+  <section class="page" id="page-reminders" hidden>
+    <h1 class="large-title">Reminder</h1>
+
+    <form class="ios-form" id="rem-form">
+      <input type="text" id="rem-input" class="ios-text" placeholder="Nimani eslatish kerak?" autocomplete="off" required />
+      <div class="ios-group">
+        <div class="ios-row ios-row-50 ios-picker-row" data-target="rem-when">
+          <span class="ios-label"><i class="fa-regular fa-calendar"></i> Sana va vaqt</span>
+          <input type="datetime-local" id="rem-when" class="ios-value-input" required aria-label="Qachon">
+        </div>
+      </div>
+      <div class="ios-group">
+        <div class="ios-row ios-seg-row">
+          <span class="ios-label"><i class="fa-solid fa-repeat"></i> Takrorlanish</span>
+        </div>
+        <div class="ios-seg wrap2" id="rem-rec-seg">
+          <button type="button" data-v="once" class="active">Bir marta</button>
+          <button type="button" data-v="daily">Har kuni</button>
+          <button type="button" data-v="weekly">Har hafta</button>
+          <button type="button" data-v="monthly">Har oy</button>
+          <button type="button" data-v="persist" class="persist-btn"><i class="fa-solid fa-bell-concierge"></i> To'xtatmaguncha</button>
+        </div>
+      </div>
+      <div class="ios-group" id="persist-config" hidden>
+        <div class="ios-row">
+          <span class="ios-label"><i class="fa-solid fa-hashtag"></i> Necha marta</span>
+          <input type="number" id="persist-count" class="ios-value-input" min="1" max="100" value="5" inputmode="numeric">
+        </div>
+        <div class="ios-row">
+          <span class="ios-label"><i class="fa-solid fa-clock"></i> Necha daqiqada bir</span>
+          <input type="number" id="persist-min" class="ios-value-input" min="1" max="1440" value="5" inputmode="numeric">
+        </div>
+      </div>
+      <div class="ios-seg" id="rem-pri-select">
+        <button type="button" data-p="oddiy" class="active">Oddiy</button>
+        <button type="button" data-p="muhim">Muhim</button>
+        <button type="button" data-p="shoshilinch">Shoshilinch</button>
+      </div>
+      <button type="submit" class="ios-submit">Eslatma qo'shish</button>
+    </form>
+
+    <div class="filters" role="tablist">
+      <button type="button" class="filt active" data-rfilter="active">Faol</button>
+      <button type="button" class="filt" data-rfilter="paused">To'xtatilgan</button>
+      <button type="button" class="filt" data-rfilter="all">Hammasi</button>
+    </div>
+    <div class="toolbar">
+      <button type="button" class="tbarbtn" id="rem-sort-toggle"><i class="fa-solid fa-arrow-down-wide-short"></i> Muhimlik bo'yicha</button>
+    </div>
+
+    <ul class="rlist" id="rem-list"></ul>
+    <p class="empty" id="rem-empty" hidden>Hali eslatma yo'q. Yuqoridan birinchisini qo'shing.</p>
+    <button type="button" class="collapse-toggle" id="rems-more" hidden></button>
+  </section>
+</main>
+
+<div class="toast" id="toast" hidden>
+  <span id="toast-msg"></span>
+  <button type="button" id="toast-undo">Bekor qilish</button>
+</div>
+
+<div class="sheet-overlay" id="dt-overlay" hidden>
+  <div class="sheet">
+    <div class="sheet-hd">Sana va vaqt</div>
+    <div class="sheet-row">
+      <input type="date" id="dt-date" class="ios-text dt-date-input" aria-label="Sana">
+    </div>
+    <div class="sheet-time-row">
+      <select id="dt-hour" class="dt-time-select" aria-label="Soat"></select>
+      <span class="dt-colon">:</span>
+      <select id="dt-minute" class="dt-time-select" aria-label="Daqiqa"></select>
+    </div>
+    <div class="sheet-err" id="dt-err"></div>
+    <div class="sheet-actions">
+      <button type="button" class="sheet-clear" id="dt-clear">Tozalash</button>
+      <button type="button" class="tbarbtn" id="dt-cancel">Bekor qilish</button>
+      <button type="button" class="ios-submit" id="dt-confirm">Tasdiqlash</button>
+    </div>
+  </div>
+</div>
+
+<nav class="tabbar">
+  <button class="tab active" data-tab="todos" aria-label="To do">
+    <i class="fa-solid fa-list-check"></i><span>To do</span>
+  </button>
+  <button class="tab" data-tab="reminders" aria-label="Reminder">
+    <i class="fa-solid fa-bell"></i><span>Reminder</span>
+  </button>
+</nav>
+
+<script>
+(function () {
+  var wdShort = ["Yak", "Dush", "Sesh", "Chor", "Pay", "Jum", "Shan"];
+  var moShort = ["Yan", "Fev", "Mar", "Apr", "May", "Iyun", "Iyul", "Avg", "Sen", "Okt", "Noy", "Dek"];
+  function pad2(n) { return n < 10 ? "0" + n : "" + n; }
+  function fmtDate(ts) {
+    var d = new Date(ts);
+    return wdShort[d.getDay()] + ", " + d.getDate() + "-" + moShort[d.getMonth()];
+  }
+  function fmtDateTime(ts) {
+    var d = new Date(ts);
+    return fmtDate(ts) + ", " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  }
+
+  var STORAGE_KEY = "nazorat.todos.v2";
+  var THEME_KEY = "nazorat.theme";
+  var root = document.documentElement;
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
+
+  var savedTheme = null;
+  try { savedTheme = localStorage.getItem(THEME_KEY); } catch (e) {}
+  if (savedTheme) root.setAttribute("data-theme", savedTheme);
+  document.getElementById("theme-toggle").addEventListener("click", function () {
+    var cur = root.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    var next = cur === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+  });
+
+  // ── Tab switching (mobile) ──
+  var tabs = document.querySelectorAll(".tab");
+  var pages = { todos: document.getElementById("page-todos"), reminders: document.getElementById("page-reminders") };
+  var navTitle = document.getElementById("navbar-title");
+  tabs.forEach(function (t) {
+    t.addEventListener("click", function () {
+      var key = t.getAttribute("data-tab");
+      tabs.forEach(function (b) { b.classList.remove("active"); });
+      t.classList.add("active");
+      Object.keys(pages).forEach(function (k) { pages[k].hidden = k !== key; });
+      if (tg && tg.HapticFeedback) { try { tg.HapticFeedback.impactOccurred("light"); } catch (e) {} }
+    });
+  });
+
+  // ── Header: live clock instead of a redundant "current tab" label ──
+  function updateNavClock() {
+    var d = new Date();
+    navTitle.textContent = fmtDate(d) + " · " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  }
+  updateNavClock();
+  setInterval(updateNavClock, 15000);
+
+  // ── Date/time picker rows: text fields focus directly; datetime fields open the confirm sheet ──
+  var dtOverlay = document.getElementById("dt-overlay");
+  var dtDateEl = document.getElementById("dt-date");
+  var dtHourEl = document.getElementById("dt-hour");
+  var dtMinuteEl = document.getElementById("dt-minute");
+  var dtErrEl = document.getElementById("dt-err");
+  var dtConfirmBtn = document.getElementById("dt-confirm");
+  var dtCancelBtn = document.getElementById("dt-cancel");
+  var dtClearBtn = document.getElementById("dt-clear");
+  var dtTarget = null;
+
+  function nowParts() {
+    var d = new Date();
+    return {
+      date: d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()),
+      hour: d.getHours(), minute: d.getMinutes()
+    };
+  }
+  // rounds "now" up to the next 5-minute mark, rolling over hour/day as needed
+  function defaultDateTime() {
+    var d = new Date();
+    d.setSeconds(0, 0);
+    var add = (5 - (d.getMinutes() % 5)) % 5;
+    d.setMinutes(d.getMinutes() + add);
+    return d;
+  }
+  // rebuilds the hour/minute <option> lists for the currently-selected date, disabling
+  // (truly unselectable, not just validated-on-submit) any time that's already in the past
+  function populateTimeSelects() {
+    var np = nowParts();
+    var isToday = dtDateEl.value === np.date;
+    dtHourEl.innerHTML = "";
+    for (var h = 0; h < 24; h++) {
+      var opt = document.createElement("option");
+      opt.value = pad2(h);
+      opt.textContent = pad2(h);
+      if (isToday && h < np.hour) opt.disabled = true;
+      dtHourEl.appendChild(opt);
+    }
+    dtMinuteEl.innerHTML = "";
+    for (var m = 0; m < 60; m += 1) {
+      var opt2 = document.createElement("option");
+      opt2.value = pad2(m);
+      opt2.textContent = pad2(m);
+      dtMinuteEl.appendChild(opt2);
+    }
+  }
+  function updateMinuteDisabled() {
+    var np = nowParts();
+    var isToday = dtDateEl.value === np.date;
+    var lockedHour = isToday && parseInt(dtHourEl.value, 10) === np.hour;
+    var needsBump = false;
+    Array.from(dtMinuteEl.options).forEach(function (o) {
+      o.disabled = lockedHour && parseInt(o.value, 10) < np.minute;
+      if (o.value === dtMinuteEl.value && o.disabled) needsBump = true;
+    });
+    if (needsBump) {
+      var firstEnabled = Array.from(dtMinuteEl.options).find(function (o) { return !o.disabled; });
+      if (firstEnabled) dtMinuteEl.value = firstEnabled.value;
+    }
+  }
+  function openDateSheet(target) {
+    dtTarget = target;
+    var np = nowParts();
+    dtDateEl.min = np.date;
+    var def = defaultDateTime();
+    var defDate = def.getFullYear() + "-" + pad2(def.getMonth() + 1) + "-" + pad2(def.getDate());
+    var parts = target.value ? target.value.split("T") : [];
+    dtDateEl.value = parts[0] || defDate;
+    populateTimeSelects();
+    dtHourEl.value = (parts[1] || "").split(":")[0] || pad2(def.getHours());
+    updateMinuteDisabled();
+    dtMinuteEl.value = (parts[1] || "").split(":")[1] || pad2(def.getMinutes());
+    dtErrEl.textContent = "";
+    dtClearBtn.hidden = !!target.required;
+    dtOverlay.hidden = false;
+  }
+  function closeDateSheet() { dtOverlay.hidden = true; dtTarget = null; }
+
+  dtDateEl.addEventListener("change", function () { populateTimeSelects(); updateMinuteDisabled(); });
+  dtHourEl.addEventListener("change", updateMinuteDisabled);
+  dtCancelBtn.addEventListener("click", closeDateSheet);
+  dtOverlay.addEventListener("click", function (e) { if (e.target === dtOverlay) closeDateSheet(); });
+  dtClearBtn.addEventListener("click", function () {
+    if (dtTarget) dtTarget.value = "";
+    closeDateSheet();
+  });
+  dtConfirmBtn.addEventListener("click", function () {
+    if (!dtDateEl.value) {
+      dtErrEl.textContent = "Sanani tanlang.";
+      return;
+    }
+    var combined = dtDateEl.value + "T" + dtHourEl.value + ":" + dtMinuteEl.value;
+    if (new Date(combined) < new Date()) {
+      dtErrEl.textContent = "O'tib ketgan sanani tanlab bo'lmaydi.";
+      return;
+    }
+    dtTarget.value = combined;
+    closeDateSheet();
+  });
+
+  document.querySelectorAll(".ios-picker-row").forEach(function (row) {
+    var target = document.getElementById(row.getAttribute("data-target"));
+    if (!target) return;
+    row.addEventListener("click", function () {
+      if (target.type === "datetime-local") { openDateSheet(target); return; }
+      target.focus();
+    });
+  });
+
+  // ── Toast (undo) ──
+  var toastEl = document.getElementById("toast");
+  var toastMsgEl = document.getElementById("toast-msg");
+  var toastUndoBtn = document.getElementById("toast-undo");
+  var toastTimer = null;
+  function showToast(msg, onUndo) {
+    clearTimeout(toastTimer);
+    toastMsgEl.textContent = msg;
+    toastEl.hidden = false;
+    toastUndoBtn.onclick = function () { toastEl.hidden = true; clearTimeout(toastTimer); onUndo(); };
+    toastTimer = setTimeout(function () { toastEl.hidden = true; }, 4000);
+  }
+
+  // ── To-do list ──
+  var listEl = document.getElementById("todo-list");
+  var emptyEl = document.getElementById("empty-msg");
+  var formEl = document.getElementById("todo-form");
+  var inputEl = document.getElementById("todo-input");
+  var dueEl = document.getElementById("todo-due");
+  var catEl = document.getElementById("todo-cat");
+  var searchEl = document.getElementById("todo-search");
+  var searchQuery = "";
+  var priWrap = document.getElementById("pri-select");
+  var statOpen = document.getElementById("stat-open");
+  var statDone = document.getElementById("stat-done");
+  var statToday = document.getElementById("stat-today");
+  var statOverdue = document.getElementById("stat-overdue");
+  var filterBtns = document.querySelectorAll("[data-filter]");
+  var filterLabels = { all: "Hammasi", open: "Ochiq", done: "Bajarilgan" };
+  var currentPri = "oddiy";
+  var priRank = { shoshilinch: 0, muhim: 1, oddiy: 2 };
+  var sortToggleBtn = document.getElementById("sort-toggle");
+  var clearDoneBtn = document.getElementById("clear-done");
+  var todosMoreBtn = document.getElementById("todos-more");
+  var todosExpanded = false;
+  todosMoreBtn.addEventListener("click", function () {
+    todosExpanded = !todosExpanded;
+    render();
+  });
+
+  var currentFilter = "all";
+  var sortByPriority = false;
+  var catFilterEl = document.getElementById("cat-filters");
+  var currentCatFilter = "all";
+  try {
+    currentFilter = localStorage.getItem("nazorat.todos.filter") || "all";
+    sortByPriority = localStorage.getItem("nazorat.todos.sort") === "1";
+    currentCatFilter = localStorage.getItem("nazorat.todos.catFilter") || "all";
+  } catch (e) {}
+  filterBtns.forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-filter") === currentFilter); });
+  sortToggleBtn.classList.toggle("active", sortByPriority);
+
+  catFilterEl.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-cat]");
+    if (!btn) return;
+    currentCatFilter = btn.getAttribute("data-cat");
+    try { localStorage.setItem("nazorat.todos.catFilter", currentCatFilter); } catch (e) {}
+    render();
+  });
+
+  function load() {
+    try { var raw = localStorage.getItem(STORAGE_KEY); return raw ? JSON.parse(raw) : []; }
+    catch (e) { return []; }
+  }
+  function save(items) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch (e) {}
+  }
+  function fmtDue(due) {
+    return fmtDateTime(due);
+  }
+  function isOverdue(t) {
+    return !t.done && t.due && new Date(t.due) < new Date();
+  }
+  var RING_R = 13, RING_C = 2 * Math.PI * RING_R;
+  function urgencyClass(remainingMs) {
+    var min = remainingMs / 60000;
+    if (min < 5) return "u-danger";
+    if (min < 10) return "u-warn";
+    return "u-ok";
+  }
+  function fmtRemaining(ms) {
+    if (ms <= 0) return "muddati o'tdi";
+    var totalMin = Math.round(ms / 60000);
+    if (totalMin < 60) return totalMin + " daq qoldi";
+    var totalH = Math.floor(totalMin / 60);
+    if (totalH < 24) return totalH + " soat " + (totalMin % 60) + " daq qoldi";
+    return Math.floor(totalH / 24) + " kun qoldi";
+  }
+
+  // best-effort background sync: a todo with a Muddat gets a matching server-side
+  // reminder (kind:"todo") so its Telegram ping reads "To do" instead of "Reminder"
+  function scheduleTodoNotify(t) {
+    if (!t.due) return;
+    postJSON(FN + "reminders-create", {
+      text: t.text, atUTC: new Date(t.due).toISOString(),
+      recurrence: "once", kind: "todo", todoId: t.id, pri: t.pri
+    }).then(function (r) { return r.json(); }).then(function (rec) {
+      if (rec && rec.id) { t.notifyId = rec.id; save(todos); }
+    }).catch(function () {});
+  }
+  function cancelTodoNotify(t) {
+    if (!t.notifyId) return;
+    postJSON(FN + "reminders-delete", { id: t.notifyId }).catch(function () {});
+  }
+  function setTodoNotifyEnabled(t, enabled) {
+    if (!t.notifyId) return;
+    postJSON(FN + "reminders-update", { id: t.notifyId, patch: { enabled: enabled } }).catch(function () {});
+  }
+
+  var todos = load();
+  var activeEditCount = 0;
+
+  priWrap.addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-p]");
+    if (!btn) return;
+    priWrap.querySelectorAll("button").forEach(function (b) { b.classList.remove("active"); });
+    btn.classList.add("active");
+    currentPri = btn.getAttribute("data-p");
+  });
+
+  var groupOrder = ["Kechikkan", "Bugun", "Ertaga", "Bu hafta", "Keyinroq", "Muddatsiz"];
+  function groupKey(t) {
+    if (!t.due) return "Muddatsiz";
+    var due = new Date(t.due);
+    var now = new Date();
+    if (!t.done && due < now) return "Kechikkan";
+    var startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var dueDay = new Date(due.getFullYear(), due.getMonth(), due.getDate());
+    var diffDays = Math.round((dueDay - startOfDay) / 86400000);
+    if (diffDays <= 0) return "Bugun";
+    if (diffDays === 1) return "Ertaga";
+    if (diffDays <= 7) return "Bu hafta";
+    return "Keyinroq";
+  }
+
+  function buildRow(t, num) {
+    var li = document.createElement("li");
+    li.className = "titem" + (t.done ? " done" : "");
+
+    var numEl = document.createElement("span");
+    numEl.className = "item-num mono";
+    numEl.textContent = num;
+    li.appendChild(numEl);
+
+    var box = document.createElement("button");
+    box.type = "button";
+    box.className = "box";
+    box.setAttribute("aria-label", t.done ? "Bajarilmagan deb belgilash" : "Bajarildi deb belgilash");
+    box.innerHTML =
+      '<svg class="ring-svg" viewBox="0 0 30 30" aria-hidden="true">' +
+        '<circle class="ring-track" cx="15" cy="15" r="' + RING_R + '"></circle>' +
+        '<circle class="ring-progress" cx="15" cy="15" r="' + RING_R + '" stroke-dasharray="' + RING_C.toFixed(2) + '"></circle>' +
+      '</svg>' +
+      '<svg class="check-icon" viewBox="0 0 16 16" fill="none"><path d="M3 8.5L6.2 12L13 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    if (!t.done && t.due) {
+      if (isOverdue(t)) {
+        box.classList.add("box-overdue");
+      } else {
+        var totalMs = new Date(t.due).getTime() - t.created;
+        var remainingMs = new Date(t.due).getTime() - Date.now();
+        if (totalMs > 0) {
+          var fracRemaining = Math.max(0, Math.min(1, remainingMs / totalMs));
+          var dashStart = RING_C * (1 - fracRemaining);
+          box.classList.add("box-ticking");
+          box.classList.add(urgencyClass(remainingMs));
+          box.style.setProperty("--dash-start", dashStart.toFixed(2));
+          box.style.setProperty("--dash-full", RING_C.toFixed(2));
+          box.style.setProperty("--dur", Math.max(1, Math.round(remainingMs / 1000)) + "s");
+        }
+      }
+    }
+    box.addEventListener("click", function () {
+      var goingDone = !t.done;
+      if (tg && tg.HapticFeedback) { try { tg.HapticFeedback.impactOccurred("light"); } catch (e) {} }
+      if (goingDone) {
+        // play the check-in animation on the live element first, then swap in the
+        // final "done" state — otherwise render() replaces the node instantly and
+        // no transition is visible (a fresh element can't animate its own birth)
+        box.disabled = true;
+        box.classList.add("checking");
+        setTimeout(function () {
+          t.done = goingDone; save(todos); render();
+          setTodoNotifyEnabled(t, !t.done);
+        }, 260);
+      } else {
+        t.done = goingDone; save(todos); render();
+        setTodoNotifyEnabled(t, !t.done);
+      }
+    });
+
+    var body = document.createElement("div");
+    body.className = "tbody";
+
+    var row = document.createElement("div");
+    row.className = "trow";
+    var text = document.createElement("span");
+    text.className = "ttext";
+    text.textContent = t.text;
+    text.title = "Tahrirlash uchun bosing";
+    var pill = document.createElement("span");
+    pill.className = "ppill " + t.pri;
+    pill.textContent = t.pri;
+    row.appendChild(text);
+    row.appendChild(pill);
+    if (t.cat) {
+      var catPill = document.createElement("span");
+      catPill.className = "ppill cat";
+      catPill.textContent = t.cat;
+      row.appendChild(catPill);
+    }
+
+    var meta = document.createElement("div");
+    meta.className = "tmeta mono";
+    var created = document.createElement("span");
+    created.textContent = fmtDateTime(t.created);
+    meta.appendChild(created);
+    if (t.due) {
+      var due = document.createElement("span");
+      due.className = "due" + (isOverdue(t) ? " overdue" : "");
+      due.textContent = "muddat: " + fmtDue(t.due);
+      meta.appendChild(due);
+      if (!t.done) {
+        var remMs = new Date(t.due).getTime() - Date.now();
+        var cd = document.createElement("span");
+        cd.className = "countdown " + (remMs <= 0 ? "u-danger" : urgencyClass(remMs));
+        cd.textContent = fmtRemaining(remMs);
+        meta.appendChild(cd);
+      }
+    }
+
+    body.appendChild(row);
+    body.appendChild(meta);
+
+    var actions = document.createElement("div");
+    actions.className = "ractions";
+
+    var editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "ricon";
+    editBtn.title = "Tahrirlash";
+    editBtn.innerHTML = '<i class="fa-solid fa-pen"></i>';
+
+    var editing = false;
+    var editInput = null;
+    var committed = false;
+
+    function doCommit() {
+      if (committed) return;
+      committed = true;
+      activeEditCount--;
+      var v = editInput.value.trim();
+      if (v && v !== t.text) {
+        t.text = v;
+        if (t.notifyId) postJSON(FN + "reminders-update", { id: t.notifyId, patch: { text: v } }).catch(function () {});
+      }
+      save(todos);
+      render();
+    }
+    function enterEdit() {
+      editing = true;
+      committed = false;
+      activeEditCount++;
+      editInput = document.createElement("input");
+      editInput.type = "text";
+      editInput.className = "tedit";
+      editInput.value = t.text;
+      text.replaceWith(editInput);
+      editInput.focus();
+      editInput.select();
+      editBtn.innerHTML = '<i class="fa-solid fa-check"></i>';
+      editBtn.title = "Saqlash";
+      editInput.addEventListener("blur", doCommit);
+      editInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); editInput.blur(); }
+        if (e.key === "Escape") { committed = true; activeEditCount--; render(); }
+      });
+    }
+    editBtn.addEventListener("click", function () {
+      if (editing) { editInput.blur(); } else { enterEdit(); }
+    });
+    text.addEventListener("click", function () { if (!editing) enterEdit(); });
+
+    var delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "ricon danger";
+    delBtn.setAttribute("aria-label", "O'chirish");
+    delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+    delBtn.addEventListener("click", function () {
+      var idx = todos.findIndex(function (x) { return x.id === t.id; });
+      var removed = todos[idx];
+      todos = todos.filter(function (x) { return x.id !== t.id; });
+      save(todos); render();
+      cancelTodoNotify(removed);
+      showToast("O'chirildi: “" + removed.text + "”", function () {
+        todos.splice(Math.min(idx, todos.length), 0, removed);
+        save(todos); render();
+        scheduleTodoNotify(removed);
+      });
+    });
+
+    actions.appendChild(editBtn);
+    actions.appendChild(delBtn);
+
+    li.appendChild(box);
+    li.appendChild(body);
+    li.appendChild(actions);
+    return li;
+  }
+
+  function render() {
+    listEl.innerHTML = "";
+
+    var cats = [];
+    todos.forEach(function (t) { if (t.cat && cats.indexOf(t.cat) === -1) cats.push(t.cat); });
+    cats.sort(function (a, b) { return a.localeCompare(b); });
+    if (currentCatFilter !== "all" && cats.indexOf(currentCatFilter) === -1) currentCatFilter = "all";
+    catFilterEl.hidden = cats.length === 0;
+    catFilterEl.innerHTML = "";
+    if (cats.length) {
+      var allBtn = document.createElement("button");
+      allBtn.type = "button";
+      allBtn.className = "filt" + (currentCatFilter === "all" ? " active" : "");
+      allBtn.setAttribute("data-cat", "all");
+      allBtn.textContent = "Hammasi";
+      catFilterEl.appendChild(allBtn);
+      cats.forEach(function (c) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "filt" + (currentCatFilter === c ? " active" : "");
+        b.setAttribute("data-cat", c);
+        b.textContent = c;
+        catFilterEl.appendChild(b);
+      });
+    }
+
+    // counts on the status-filter tabs should reflect the category/search filters
+    // already in effect, not the grand total across every category
+    var countPool = todos.filter(function (t) {
+      if (currentCatFilter !== "all" && t.cat !== currentCatFilter) return false;
+      if (searchQuery) {
+        return t.text.toLowerCase().indexOf(searchQuery) !== -1 ||
+          (t.cat && t.cat.toLowerCase().indexOf(searchQuery) !== -1);
+      }
+      return true;
+    });
+    var filterOpenCount = countPool.filter(function (t) { return !t.done; }).length;
+    var filterDoneCount = countPool.length - filterOpenCount;
+    var counts = { all: countPool.length, open: filterOpenCount, done: filterDoneCount };
+    filterBtns.forEach(function (b) {
+      var f = b.getAttribute("data-filter");
+      b.textContent = filterLabels[f] + " (" + counts[f] + ")";
+    });
+
+    var visible = todos.filter(function (t) {
+      if (currentFilter === "open" && t.done) return false;
+      if (currentFilter === "done" && !t.done) return false;
+      if (currentCatFilter !== "all" && t.cat !== currentCatFilter) return false;
+      return true;
+    });
+    if (searchQuery) {
+      visible = visible.filter(function (t) {
+        return t.text.toLowerCase().indexOf(searchQuery) !== -1 ||
+          (t.cat && t.cat.toLowerCase().indexOf(searchQuery) !== -1);
+      });
+    }
+
+    emptyEl.hidden = visible.length !== 0;
+    listEl.hidden = visible.length === 0;
+    emptyEl.textContent = todos.length === 0
+      ? "Hozircha bo'sh. Yuqoridan birinchi ishni qo'shing."
+      : "Bu filtrda hech narsa yo'q.";
+
+    var orderedVisible;
+    if (sortByPriority) {
+      orderedVisible = visible.slice().sort(function (a, b) { return priRank[a.pri] - priRank[b.pri]; });
+    } else {
+      var groupsTmp = {};
+      visible.forEach(function (t) { var k = groupKey(t); (groupsTmp[k] = groupsTmp[k] || []).push(t); });
+      orderedVisible = [];
+      groupOrder.forEach(function (k) { if (groupsTmp[k]) orderedVisible = orderedVisible.concat(groupsTmp[k]); });
+    }
+    var totalVisible = orderedVisible.length;
+    if (!todosExpanded && orderedVisible.length > 6) orderedVisible = orderedVisible.slice(0, 6);
+    todosMoreBtn.hidden = totalVisible <= 6;
+    if (!todosMoreBtn.hidden) {
+      todosMoreBtn.innerHTML = todosExpanded
+        ? '<i class="fa-solid fa-chevron-up"></i> Yig\'ish'
+        : '<i class="fa-solid fa-chevron-down"></i> Yana ' + (totalVisible - 6) + " ta ko'rsatish";
+    }
+
+    var rowNum = 0;
+    if (sortByPriority) {
+      var ul = document.createElement("ul");
+      ul.className = "tlist";
+      orderedVisible.forEach(function (t) { ul.appendChild(buildRow(t, ++rowNum)); });
+      listEl.appendChild(ul);
+    } else {
+      var groups = {};
+      orderedVisible.forEach(function (t) {
+        var k = groupKey(t);
+        (groups[k] = groups[k] || []).push(t);
+      });
+      groupOrder.forEach(function (k) {
+        if (!groups[k] || !groups[k].length) return;
+        var sec = document.createElement("div");
+        sec.className = "section";
+        var hd = document.createElement("div");
+        hd.className = "section-hd";
+        hd.textContent = k + " (" + groups[k].length + ")";
+        var secUl = document.createElement("ul");
+        secUl.className = "tlist";
+        groups[k].forEach(function (t) { secUl.appendChild(buildRow(t, ++rowNum)); });
+        sec.appendChild(hd);
+        sec.appendChild(secUl);
+        listEl.appendChild(sec);
+      });
+    }
+
+    var globalOpenCount = todos.filter(function (t) { return !t.done; }).length;
+    var globalDoneCount = todos.length - globalOpenCount;
+    var todayCount = todos.filter(function (t) { return fmtDate(t.created) === fmtDate(Date.now()); }).length;
+    var overdueCount = todos.filter(isOverdue).length;
+
+    statOpen.textContent = globalOpenCount;
+    statDone.textContent = globalDoneCount;
+    statToday.textContent = todayCount;
+    statOverdue.textContent = overdueCount;
+  }
+
+  formEl.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var val = inputEl.value.trim();
+    if (!val) return;
+    var newTodo = {
+      id: Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+      text: val, done: false, created: Date.now(),
+      pri: currentPri, due: dueEl.value || null, cat: catEl.value.trim() || null,
+      notifyId: null
+    };
+    todos.unshift(newTodo);
+    inputEl.value = "";
+    dueEl.value = "";
+    catEl.value = "";
+    save(todos); render();
+    if (tg && tg.HapticFeedback) { try { tg.HapticFeedback.notificationOccurred("success"); } catch (e) {} }
+    scheduleTodoNotify(newTodo);
+  });
+
+  searchEl.addEventListener("input", function () {
+    searchQuery = searchEl.value.trim().toLowerCase();
+    render();
+  });
+
+  filterBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      filterBtns.forEach(function (b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+      currentFilter = btn.getAttribute("data-filter");
+      try { localStorage.setItem("nazorat.todos.filter", currentFilter); } catch (e) {}
+      render();
+    });
+  });
+
+  sortToggleBtn.addEventListener("click", function () {
+    sortByPriority = !sortByPriority;
+    sortToggleBtn.classList.toggle("active", sortByPriority);
+    try { localStorage.setItem("nazorat.todos.sort", sortByPriority ? "1" : "0"); } catch (e) {}
+    render();
+  });
+
+  clearDoneBtn.addEventListener("click", function () {
+    todos = todos.filter(function (t) { return !t.done; });
+    save(todos);
+    render();
+  });
+
+  render();
+  setInterval(function () { if (activeEditCount === 0) render(); }, 20000);
+
+  // ── Eslatmalar (Netlify Functions + Telegram) ──
+  var FN = "/.netlify/functions/";
+  var remForm = document.getElementById("rem-form");
+  var remInput = document.getElementById("rem-input");
+  var remWhen = document.getElementById("rem-when");
+  var remRecSeg = document.getElementById("rem-rec-seg");
+  var remRecValue = "once";
+  var remPriSelect = document.getElementById("rem-pri-select");
+  var remCurrentPri = "oddiy";
+  var remSortToggleBtn = document.getElementById("rem-sort-toggle");
+  var remSortByPriority = false;
+  var remMoreBtn = document.getElementById("rems-more");
+  var remExpanded = false;
+  var remActiveEditCount = 0;
+  var remList = document.getElementById("rem-list");
+  var remEmpty = document.getElementById("rem-empty");
+  var remFilterBtns = document.querySelectorAll("[data-rfilter]");
+  var remCurrentFilter = "active";
+  var reminders = [];
+  var recLabels = { once: "Bir marta", daily: "Har kuni", weekly: "Har hafta", monthly: "Har oy", persist: "To'xtatmaguncha" };
+
+  remPriSelect.addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-p]");
+    if (!btn) return;
+    remPriSelect.querySelectorAll("button").forEach(function (b) { b.classList.remove("active"); });
+    btn.classList.add("active");
+    remCurrentPri = btn.getAttribute("data-p");
+  });
+  remSortToggleBtn.addEventListener("click", function () {
+    remSortByPriority = !remSortByPriority;
+    remSortToggleBtn.classList.toggle("active", remSortByPriority);
+    renderReminders();
+  });
+  remMoreBtn.addEventListener("click", function () {
+    remExpanded = !remExpanded;
+    renderReminders();
+  });
+
+  function fmtWhen(iso) {
+    return fmtDateTime(iso);
+  }
+  function fmtInterval(totalSec) {
+    var m = Math.max(1, Math.round((totalSec || 300) / 60));
+    return m + " daq";
+  }
+
+  function postJSON(url, body) {
+    return fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body)
+    });
+  }
+
+  function loadReminders() {
+    fetch(FN + "reminders-list")
+      .then(function (r) { return r.json(); })
+      .then(function (data) { reminders = data || []; renderReminders(); })
+      .catch(function () { renderReminders(); });
+  }
+
+  function renderReminders() {
+    remList.innerHTML = "";
+    var visible = reminders.filter(function (r) {
+      if (remCurrentFilter === "active") return r.enabled;
+      if (remCurrentFilter === "paused") return !r.enabled;
+      return true;
+    });
+    remEmpty.hidden = visible.length !== 0;
+    remList.hidden = visible.length === 0;
+    remEmpty.textContent = reminders.length === 0
+      ? "Hali eslatma yo'q. Yuqoridan birinchisini qo'shing."
+      : "Bu filtrda hech narsa yo'q.";
+
+    if (remSortByPriority) {
+      visible = visible.slice().sort(function (a, b) { return priRank[a.pri] - priRank[b.pri]; });
+    }
+    var totalVisible = visible.length;
+    if (!remExpanded && visible.length > 6) visible = visible.slice(0, 6);
+    remMoreBtn.hidden = totalVisible <= 6;
+    if (!remMoreBtn.hidden) {
+      remMoreBtn.innerHTML = remExpanded
+        ? '<i class="fa-solid fa-chevron-up"></i> Yig\'ish'
+        : '<i class="fa-solid fa-chevron-down"></i> Yana ' + (totalVisible - 6) + " ta ko'rsatish";
+    }
+
+    visible.forEach(function (r, idx) {
+      var li = document.createElement("li");
+      li.className = "ritem" + (r.enabled ? "" : " paused");
+
+      var numEl = document.createElement("span");
+      numEl.className = "item-num mono";
+      numEl.textContent = idx + 1;
+      li.appendChild(numEl);
+
+      var body = document.createElement("div");
+      body.className = "rbody";
+      var row = document.createElement("div");
+      row.className = "rrow";
+      var text = document.createElement("span");
+      text.className = "rtext";
+      text.textContent = r.text;
+      text.title = "Tahrirlash uchun bosing";
+      var priPill = document.createElement("span");
+      priPill.className = "ppill " + (r.pri || "oddiy");
+      priPill.textContent = r.pri || "oddiy";
+      var recPill = document.createElement("span");
+      recPill.className = r.recurrence === "persist" ? "rpill persist" : "rpill recur";
+      recPill.textContent = r.recurrence === "persist"
+        ? (r.firedCount || 0) + "/" + (r.repeatCount || 1) + " · " + fmtInterval(r.repeatIntervalSec)
+        : (recLabels[r.recurrence] || r.recurrence);
+      row.appendChild(text);
+      row.appendChild(priPill);
+      row.appendChild(recPill);
+      if (!r.enabled) {
+        var stPill = document.createElement("span");
+        stPill.className = "rpill status-paused";
+        stPill.textContent = "To'xtatilgan";
+        row.appendChild(stPill);
+      }
+      var meta = document.createElement("div");
+      meta.className = "rmeta mono";
+      meta.textContent = "Keyingi: " + fmtWhen(r.nextAt);
+      if (r.enabled) {
+        var remMsR = new Date(r.nextAt).getTime() - Date.now();
+        var cdR = document.createElement("span");
+        cdR.className = "countdown " + (remMsR <= 0 ? "u-danger" : urgencyClass(remMsR));
+        cdR.textContent = fmtRemaining(remMsR);
+        meta.appendChild(cdR);
+      }
+      body.appendChild(row);
+      body.appendChild(meta);
+
+      var actions = document.createElement("div");
+      actions.className = "ractions";
+
+      var editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "ricon";
+      editBtn.title = "Tahrirlash";
+      editBtn.innerHTML = '<i class="fa-solid fa-pen"></i>';
+
+      var editingR = false;
+      var editInputR = null;
+      var committedR = false;
+
+      function doCommitR() {
+        if (committedR) return;
+        committedR = true;
+        remActiveEditCount--;
+        var v = editInputR.value.trim();
+        if (v && v !== r.text) {
+          postJSON(FN + "reminders-update", { id: r.id, patch: { text: v } }).then(loadReminders);
+        } else {
+          loadReminders();
+        }
+      }
+      function enterEditR() {
+        editingR = true;
+        committedR = false;
+        remActiveEditCount++;
+        editInputR = document.createElement("input");
+        editInputR.type = "text";
+        editInputR.className = "tedit";
+        editInputR.value = r.text;
+        text.replaceWith(editInputR);
+        editInputR.focus();
+        editInputR.select();
+        editBtn.innerHTML = '<i class="fa-solid fa-check"></i>';
+        editBtn.title = "Saqlash";
+        editInputR.addEventListener("blur", doCommitR);
+        editInputR.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") { e.preventDefault(); editInputR.blur(); }
+          if (e.key === "Escape") { committedR = true; remActiveEditCount--; renderReminders(); }
+        });
+      }
+      editBtn.addEventListener("click", function () {
+        if (editingR) { editInputR.blur(); } else { enterEditR(); }
+      });
+      text.addEventListener("click", function () { if (!editingR) enterEditR(); });
+
+      var runBtn = document.createElement("button");
+      runBtn.type = "button";
+      runBtn.className = "ricon";
+      runBtn.title = "Hozir sinov yubor";
+      runBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i>';
+      runBtn.addEventListener("click", function () {
+        runBtn.disabled = true;
+        postJSON(FN + "reminders-run", { id: r.id }).finally(function () {
+          runBtn.disabled = false;
+          if (tg && tg.HapticFeedback) { try { tg.HapticFeedback.notificationOccurred("success"); } catch (e) {} }
+        });
+      });
+
+      var sw = document.createElement("button");
+      sw.type = "button";
+      sw.className = "ios-switch" + (r.enabled ? " on" : "");
+      sw.setAttribute("aria-label", r.enabled ? "Bekor qil" : "Qayta yoq");
+      sw.innerHTML = '<span class="knob"></span>';
+      sw.addEventListener("click", function () {
+        postJSON(FN + "reminders-update", { id: r.id, patch: { enabled: !r.enabled } }).then(loadReminders);
+        if (tg && tg.HapticFeedback) { try { tg.HapticFeedback.impactOccurred("light"); } catch (e) {} }
+      });
+
+      var delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "ricon danger";
+      delBtn.title = "O'chirish";
+      delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+      delBtn.addEventListener("click", function () {
+        postJSON(FN + "reminders-delete", { id: r.id }).then(loadReminders);
+      });
+
+      actions.appendChild(editBtn);
+      actions.appendChild(runBtn);
+      actions.appendChild(sw);
+      actions.appendChild(delBtn);
+
+      li.appendChild(body);
+      li.appendChild(actions);
+      remList.appendChild(li);
+    });
+  }
+
+  var persistConfigEl = document.getElementById("persist-config");
+  var persistCountEl = document.getElementById("persist-count");
+  var persistMinEl = document.getElementById("persist-min");
+
+  remRecSeg.addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-v]");
+    if (!btn) return;
+    remRecSeg.querySelectorAll("button").forEach(function (b) { b.classList.remove("active"); });
+    btn.classList.add("active");
+    remRecValue = btn.getAttribute("data-v");
+    persistConfigEl.hidden = remRecValue !== "persist";
+    if (tg && tg.HapticFeedback) { try { tg.HapticFeedback.selectionChanged(); } catch (e2) {} }
+  });
+
+  remForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var text = remInput.value.trim();
+    if (!text || !remWhen.value) return;
+    var atUTC = new Date(remWhen.value).toISOString();
+    var payload = { text: text, atUTC: atUTC, recurrence: remRecValue, pri: remCurrentPri };
+    if (remRecValue === "persist") {
+      payload.repeatCount = parseInt(persistCountEl.value, 10) || 5;
+      payload.repeatIntervalSec = Math.max(60, (parseInt(persistMinEl.value, 10) || 1) * 60);
+    }
+    postJSON(FN + "reminders-create", payload).then(function () {
+      remInput.value = "";
+      remWhen.value = "";
+      remRecValue = "once";
+      remRecSeg.querySelectorAll("button").forEach(function (b, i) { b.classList.toggle("active", i === 0); });
+      persistConfigEl.hidden = true;
+      persistCountEl.value = 5;
+      persistMinEl.value = 5;
+      remCurrentPri = "oddiy";
+      remPriSelect.querySelectorAll("button").forEach(function (b, i) { b.classList.toggle("active", i === 0); });
+      if (tg && tg.HapticFeedback) { try { tg.HapticFeedback.notificationOccurred("success"); } catch (e2) {} }
+      loadReminders();
+    });
+  });
+
+  remFilterBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      remFilterBtns.forEach(function (b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+      remCurrentFilter = btn.getAttribute("data-rfilter");
+      renderReminders();
+    });
+  });
+
+  loadReminders();
+  setInterval(function () { if (remActiveEditCount === 0) loadReminders(); }, 30000);
+})();
+</script>
+</body>
+</html>
