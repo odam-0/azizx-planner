@@ -52,14 +52,16 @@ export const clampInt = (v, min, max, fallback) => Math.min(max, Math.max(min, p
 export const RECURRENCES = ["once", "daily", "weekly", "monthly", "persist"];
 export const PRIORITIES = ["oddiy", "muhim", "shoshilinch"];
 
-export async function sendTelegram(chatId, text) {
+const OPEN_APP = { text: "Nazoratni ochish", web_app: { url: APP_URL } };
+
+export async function sendTelegram(chatId, text, button = OPEN_APP) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       chat_id: chatId, text, parse_mode: "HTML",
-      reply_markup: { inline_keyboard: [[{ text: "Nazoratni ochish", web_app: { url: APP_URL } }]] },
+      reply_markup: { inline_keyboard: [[button]] },
     }),
   });
   return res.ok;
