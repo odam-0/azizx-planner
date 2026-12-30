@@ -1,10 +1,7 @@
-import { getStore } from "@netlify/blobs";
-import { json } from "./_shared/lib.mjs";
+import { guarded, json, ownerOf, readAll } from "./_shared/lib.mjs";
 
-export default async () => {
-  const store = getStore({ name: "reminders", consistency: "strong" });
-  const list = (await store.get("all", { type: "json" })) || [];
-  const visible = list.filter((r) => r.kind !== "todo");
-  visible.sort((a, b) => new Date(a.nextAt) - new Date(b.nextAt));
-  return json(visible);
-};
+export default guarded(async (req, user) => {
+  const list = (await readAll()).filter((r) => r.kind !== "todo" && ownerOf(r) === user);
+  list.sort((a, b) => new Date(a.nextAt) - new Date(b.nextAt));
+  return json(list);
+});

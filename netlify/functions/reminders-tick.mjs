@@ -1,9 +1,7 @@
-import { getStore } from "@netlify/blobs";
-import { sendTelegram, nextOccurrence, buildNotifyText } from "./_shared/lib.mjs";
+import { buildNotifyText, nextOccurrence, ownerOf, readAll, sendTelegram, writeAll } from "./_shared/lib.mjs";
 
 export default async () => {
-  const store = getStore({ name: "reminders", consistency: "strong" });
-  const list = (await store.get("all", { type: "json" })) || [];
+  const list = await readAll();
   const now = new Date();
   let changed = false;
 
@@ -12,15 +10,21 @@ export default async () => {
     if (new Date(rec.nextAt) > now) continue;
 
     if (rec.recurrence === "persist") rec.firedCount = (rec.firedCount || 0) + 1;
-    await sendTelegram(buildNotifyText(rec));
+    try {
+      await sendTelegram(ownerOf(rec), buildNotifyText(rec));
+    } catch {
+      // Telegram could not be reached: leave this one as it was, the next run a minute later tries again
+      if (rec.recurrence === "persist") rec.firedCount -= 1;
+      continue;
+    }
     rec.lastFiredAt = now.toISOString();
     changed = true;
 
     if (rec.recurrence === "once") {
-      rec.enabled = false;
+      rec.enabled = false; rec.pausedAt = now.toISOString();
     } else if (rec.recurrence === "persist") {
       if (rec.firedCount >= (rec.repeatCount || 1)) {
-        rec.enabled = false;
+        rec.enabled = false; rec.pausedAt = now.toISOString();
       } else {
         // anchor to "now" (not the stale nextAt) so a delayed tick can't cause a
         // catch-up burst of consecutive sends once it finally runs
@@ -31,7 +35,7 @@ export default async () => {
     }
   }
 
-  if (changed) await store.setJSON("all", list);
+  if (changed) await writeAll(list);
   return new Response("ok");
 };
 

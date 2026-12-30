@@ -225,7 +225,7 @@ button.dot::before,.sw::before{content:"";position:absolute;inset:-9px}
 .any .row{grid-column:1/3;display:grid;grid-template-columns:minmax(0,1fr) 30px;column-gap:12px;align-items:center;min-height:52px}
 .any .m,.none{color:var(--soft);font-size:14px}
 .none{padding:18px 0;font-size:16px}
-.none button,.more{color:var(--mint);font-weight:600;min-height:44px}
+.none button,.none a,.more{color:var(--mint);font-weight:600;min-height:44px}
 .rem .t{display:block}
 .rem.off .b{color:var(--soft)}
 .off-list summary{font-size:15px;font-weight:600;color:var(--soft);line-height:44px;cursor:pointer}
@@ -373,15 +373,19 @@ function toast(msg, undo) {
 
 /* ---------- server ----------
    All writes go through one queue: the backend keeps every reminder in a single list, so parallel writes would overwrite each other. */
-const FN = '/.netlify/functions/';
+const FN = '/.netlify/functions/', BOT = 'https://t.me/azizs_personal_reminder_bot';
+/* the server answers only to a login signed by Telegram, which exists only when the app is opened from the bot */
+const login = tg?.initData || '';
 async function api(name, data) {
-  const r = await fetch(FN + name, data ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) } : undefined);
+  if (!login) throw Object.assign(new Error('login'), { status: 401 });
+  const headers = { 'x-telegram-init-data': login };
+  const r = await fetch(FN + name, data ? { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify(data) } : { headers });
   if (!r.ok) throw Object.assign(new Error(name), { status: r.status });
   return r.json();
 }
 let queue = Promise.resolve();
 const later = fn => { const p = queue.then(fn); queue = p.catch(() => {}); return p; };
-const offline = () => toast("Server javob bermadi. Telegram xabari kelmasligi mumkin.");
+const offline = e => toast(!login ? 'Telegram xabari kelishi uchun Nazoratni botdan oching.' : e?.status === 401 ? 'Kirish eskirgan. Nazoratni yopib, botdan qayta oching.' : 'Server javob bermadi. Telegram xabari kelmasligi mumkin.');
 
 /* ---------- to-dos (kept on this device) ---------- */
 const KEY = 'nazorat.todos.v2';
@@ -525,7 +529,7 @@ $('q').oninput = () => { q = $('q').value.trim().toLowerCase(); render(); };
 /* ---------- reminders (kept on the server) ---------- */
 let reminders = [], remState = 'wait', remPri = false, offOpen = false;
 async function load() {
-  try { reminders = await queue.then(() => api('reminders-list')) || []; remState = 'ok'; } catch { if (remState !== 'ok') remState = 'fail'; }
+  try { reminders = await queue.then(() => api('reminders-list')) || []; remState = 'ok'; } catch (e) { if (e.status === 401 || e.status === 403) { remState = 'login'; reminders = []; } else if (remState !== 'ok') remState = 'fail'; }
   renderRem(); render();
 }
 const change = fn => later(fn).catch(offline).then(load);
@@ -546,8 +550,9 @@ function remRow(r) {
 }
 function renderRem() {
   const out = [], sort = (a, b) => (remPri ? PRI[a.pri || 'oddiy'] - PRI[b.pri || 'oddiy'] : 0) || new Date(a.nextAt) - new Date(b.nextAt);
-  const on = reminders.filter(r => r.enabled).sort(sort), off = reminders.filter(r => !r.enabled).sort((a, b) => new Date(b.nextAt) - new Date(a.nextAt));
-  if (remState === 'fail') out.push(el('p', { cls: 'none' }, 'Eslatmalar yuklanmadi. Internetni tekshiring. ', el('button', { type: 'button', on: load }, 'Qayta yuklash')));
+  const on = reminders.filter(r => r.enabled).sort(sort), off = reminders.filter(r => !r.enabled).sort((a, b) => new Date(b.pausedAt || b.nextAt) - new Date(a.pausedAt || a.nextAt));
+  if (remState === 'login') out.push(el('p', { cls: 'none' }, login ? 'Kirish eskirgan yoki ruxsat yo\'q. Nazoratni yopib, botdan qayta oching. ' : 'Eslatmalar faqat Telegram ichida ochiladi. ', el('a', { href: BOT, target: '_blank', rel: 'noopener' }, 'Botni ochish')));
+  else if (remState === 'fail') out.push(el('p', { cls: 'none' }, 'Eslatmalar yuklanmadi. Internetni tekshiring. ', el('button', { type: 'button', on: load }, 'Qayta yuklash')));
   else if (remState === 'wait') out.push(el('p', { cls: 'none' }, 'Yuklanmoqda'));
   else if (!reminders.length) out.push(el('p', { cls: 'none' }, "Hali eslatma yo'q. Qo'shsang, vaqti kelganda Telegramga xabar keladi."));
   if (on.length) {
@@ -644,7 +649,7 @@ $('f-del').onclick = () => { const x = F.item, k = F.kind; close(); k === 'todo'
 $('f-cancel').onclick = () => close();
 $('f-test').onclick = async () => {
   const b = $('f-test'); b.disabled = true;
-  try { const r = await api('reminders-run', { id: F.id }); toast(r.ok ? 'Sinov xabari Telegramga yuborildi' : 'Telegram xabarni qabul qilmadi'); } catch { offline(); }
+  try { const r = await api('reminders-run', { id: F.id }); toast(r.ok ? 'Sinov xabari Telegramga yuborildi' : 'Telegram xabarni qabul qilmadi'); } catch (e) { offline(e); }
   b.disabled = false;
 };
 
@@ -670,7 +675,7 @@ wide.addEventListener('change', place);
 
 place(); show('day'); render(); renderRem(); load();
 /* to-dos whose Telegram message could not be booked earlier (no connection) get another try */
-todos.filter(t => !t.done && t.due && !t.notifyId && new Date(t.due) > new Date()).forEach(t => sync(t.id));
+if (login) todos.filter(t => !t.done && t.due && !t.notifyId && new Date(t.due) > new Date()).forEach(t => sync(t.id));
 setInterval(() => { if (!document.hidden) { render(); renderRem(); } }, 20000);
 setInterval(() => { if (!document.hidden) load(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });

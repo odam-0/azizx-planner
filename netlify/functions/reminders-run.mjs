@@ -1,16 +1,13 @@
-import { getStore } from "@netlify/blobs";
-import { json, sendTelegram, buildNotifyText } from "./_shared/lib.mjs";
+import { buildNotifyText, guarded, json, ownerOf, readAll, sendTelegram } from "./_shared/lib.mjs";
 
-export default async (req) => {
+export default guarded(async (req, user) => {
   if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
   const { id } = await req.json();
   if (!id) return json({ error: "id required" }, 400);
 
-  const store = getStore({ name: "reminders", consistency: "strong" });
-  const list = (await store.get("all", { type: "json" })) || [];
-  const rec = list.find((r) => r.id === id);
+  const rec = (await readAll()).find((r) => r.id === id && ownerOf(r) === user);
   if (!rec) return json({ error: "not found" }, 404);
 
-  const ok = await sendTelegram(buildNotifyText(rec) + "\n<i>(Test)</i>");
+  const ok = await sendTelegram(user, buildNotifyText(rec) + "\n<i>Sinov xabari, jadval o'zgarmadi</i>");
   return json({ ok });
-};
+});
