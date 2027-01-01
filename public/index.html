@@ -4,7 +4,26 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<title>Nazorat</title>
+<title>Azizx Planner</title>
+<script>
+/* The app moved from OLD to this address and to-dos live in the browser of each address, so the first launch inside Telegram
+   goes through the old page once: it sends the to-dos back in #moved= and this page keeps them. */
+(() => {
+  const OLD = 'https://azizx-nazorat.netlify.app/', H = location.hash, m = /[#&]moved=([^&]*)/.exec(H);
+  try {
+    if (localStorage.getItem('planner.moved')) { if (m) history.replaceState(null, '', location.pathname + location.search + H.replace(/([#&])moved=[^&]*&?/, '$1')); return; }
+    if (m) {
+      const old = JSON.parse(decodeURIComponent(m[1])), list = JSON.parse(old.todos || '[]'), mine = JSON.parse(localStorage.getItem('planner.todos.v2') || '[]');
+      const add = (Array.isArray(list) ? list : []).filter(t => t && typeof t.id === 'string' && typeof t.text === 'string' && !mine.some(x => x.id === t.id));
+      if (add.length) localStorage.setItem('planner.todos.v2', JSON.stringify([...mine, ...add]));
+      if (old.theme === 'light' && !localStorage.getItem('planner.theme')) localStorage.setItem('planner.theme', 'light');
+      if (add.length && !localStorage.getItem('planner.lang')) localStorage.setItem('planner.lang', 'uz');
+      localStorage.setItem('planner.moved', '1');
+      history.replaceState(null, '', location.pathname + location.search + H.replace(/([#&])moved=[^&]*&?/, '$1'));
+    } else if (/tgWebAppData=/.test(H)) fetch(OLD + 'ready.json').then(r => r.ok && location.replace(OLD + H)).catch(() => {});
+  } catch {}
+})();
+</script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -105,7 +124,7 @@ nav [aria-current]{color:var(--mint)}
 .kind button{height:42px;border-radius:12px;font-weight:600;color:var(--soft)}
 .kind [aria-pressed=true]{background:var(--moss2);color:var(--ink)}
 .what{display:block;width:100%;font-size:24px;font-weight:600;letter-spacing:-.015em;padding:22px 0 18px;outline:0;caret-color:var(--mint)}
-.f{display:grid;grid-template-columns:78px 1fr;align-items:center;min-height:58px;border-top:1px solid var(--moss2);color:var(--soft);font-size:15.5px}
+.f{display:grid;grid-template-columns:minmax(78px,max-content) 1fr;column-gap:8px;align-items:center;min-height:58px;border-top:1px solid var(--moss2);color:var(--soft);font-size:15.5px}
 .ch{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0;justify-content:flex-end}
 .ch button{height:44px;padding:0 11px;border-radius:12px;background:var(--moss2);color:var(--ink);font-weight:500;font-size:15px;white-space:nowrap}
 .ch [aria-pressed=true]{background:var(--mint);color:var(--on-mint);font-weight:600}
@@ -184,6 +203,7 @@ button.dot::before,.sw::before{content:"";position:absolute;inset:-9px}
   .side .name{font-size:22px;font-weight:700;letter-spacing:-.02em;margin-bottom:22px}
   .sheet{position:static;transform:none;width:auto;max-height:none;overflow:visible;padding:0;border-radius:0}
   .sheet .f{grid-template-columns:1fr;gap:0;padding:12px 0 4px}
+  .sheet .f .when{grid-column:1}
   .sheet .ch{justify-content:flex-start}
   .what{font-size:21px}
   .side h2{font-size:15px;font-weight:600;color:var(--soft);margin:30px 0 6px}
@@ -252,6 +272,10 @@ button.dot::before,.sw::before{content:"";position:absolute;inset:-9px}
   .side li button{gap:12px;text-align:left}
 }
 @media (prefers-reduced-motion:no-preference){.dot,.sw::after,.sw{transition:background-color .16s,border-color .16s,left .16s}}
+.tools .lang{appearance:none;width:44px;height:44px;border:0;border-radius:14px;background:none;color:var(--soft);font:600 14px/1 var(--ff);text-align:center;text-align-last:center;cursor:pointer;padding:0}
+.lang option{color:var(--ink);background:var(--moss)}
+@media (hover:hover) and (pointer:fine){.tools .lang:hover{background:var(--moss2)}}
+@media (max-width:679.98px){.kind button,nav button{min-width:0}}
 </style>
 </head>
 <body data-view="day">
@@ -269,55 +293,54 @@ button.dot::before,.sw::before{content:"";position:absolute;inset:-9px}
 <main class="screen" id="s-day">
   <header><div><h1 id="title"></h1><p class="date" id="date"></p></div>
     <div class="tools">
-      <button type="button" id="t-find" aria-label="Qidirish" aria-expanded="false"><svg width="23" height="23"><use href="#find"/></svg></button>
-      <button type="button" id="t-panel" aria-label="Filtr va kategoriya" aria-expanded="false"><svg width="23" height="23"><use href="#sort"/></svg></button>
-      <button type="button" id="t-theme" aria-label="Yorug' yoki qorong'i mavzu"><svg width="23" height="23"><use href="#sun"/></svg></button>
+      <button type="button" id="t-find" data-a="find" aria-expanded="false"><svg width="23" height="23"><use href="#find"/></svg></button>
+      <button type="button" id="t-panel" data-a="filters" aria-expanded="false"><svg width="23" height="23"><use href="#sort"/></svg></button>
+      <select class="lang" id="t-lang" data-a="lang"><option value="uz">UZ</option><option value="en">EN</option><option value="ru">RU</option></select>
+      <button type="button" id="t-theme" data-a="theme"><svg width="23" height="23"><use href="#sun"/></svg></button>
     </div></header>
-  <input class="find" id="q" type="search" placeholder="Vazifalardan qidirish" aria-label="Vazifalardan qidirish" autocomplete="off" hidden>
-  <section class="panel" id="panel" aria-label="Filtr" hidden>
-    <div class="f">Ko'rsatish<div class="ch" id="p-status"></div></div>
-    <div class="f catf" id="p-catf">Kategoriya<div class="ch" id="p-cats"></div></div>
-    <div class="f">Tartib<div class="ch"><button type="button" id="p-sort">Muhimi oldin</button><button type="button" id="p-clear">Bajarilganlarni tozalash</button></div></div>
+  <input class="find" id="q" type="search" data-p="search" data-a="search" autocomplete="off" hidden>
+  <section class="panel" id="panel" data-a="filter" hidden>
+    <div class="f"><span data-t="show"></span><div class="ch" id="p-status"></div></div>
+    <div class="f catf" id="p-catf"><span data-t="cat"></span><div class="ch" id="p-cats"></div></div>
+    <div class="f"><span data-t="order"></span><div class="ch"><button type="button" id="p-sort" data-t="priFirst"></button><button type="button" id="p-clear" data-t="clearDone"></button></div></div>
   </section>
   <div class="week" id="week"></div>
   <div id="plan"></div>
 </main>
 
-<section class="screen" id="s-rem" aria-label="Eslatmalar">
-  <header><h1>Eslatmalar</h1><div class="tools"><button type="button" id="r-sort" aria-label="Muhimi oldin" aria-pressed="false"><svg width="23" height="23"><use href="#sort"/></svg></button></div></header>
+<section class="screen" id="s-rem" data-a="rems">
+  <header><h1 data-t="rems"></h1><div class="tools"><button type="button" id="r-sort" data-a="priFirst" aria-pressed="false"><svg width="23" height="23"><use href="#sort"/></svg></button></div></header>
   <div id="rems"></div>
 </section>
 
-<aside class="side"><p class="name">Nazorat</p>
-<form class="sheet" id="sheet" hidden aria-label="Qo'shish" novalidate>
-  <div class="kind" id="f-kind"><button type="button" data-v="todo">Vazifa</button><button type="button" data-v="rem">Eslatma</button></div>
+<aside class="side"><p class="name">Azizx Planner</p>
+<form class="sheet" id="sheet" hidden data-a="add" novalidate>
+  <div class="kind" id="f-kind"><button type="button" data-v="todo" data-t="todo"></button><button type="button" data-v="rem" data-t="rem"></button></div>
   <input class="what" id="f-text" maxlength="500" autocomplete="off" enterkeyhint="done">
-  <div class="f">Qachon<div class="ch" id="f-day"><button type="button" data-v="">Vaqtsiz</button><button type="button" data-v="0">Bugun</button><button type="button" data-v="1">Ertaga</button></div>
-    <div class="when"><input type="date" id="f-date" aria-label="Sana"><input type="time" id="f-time" aria-label="Soat"></div></div>
-  <div class="f">Muhimlik<div class="ch" id="f-pri"><button type="button" data-v="oddiy">Oddiy</button><button type="button" data-v="muhim">Muhim</button><button type="button" data-v="shoshilinch">Shoshilinch</button></div></div>
-  <div class="f rec">Takror<div class="ch" id="f-rec"><button type="button" data-v="once">Bir marta</button><button type="button" data-v="daily">Har kuni</button><button type="button" data-v="weekly">Har hafta</button><button type="button" data-v="monthly">Har oy</button><button type="button" data-v="persist">To'xtatmaguncha</button></div></div>
-  <div class="f" id="f-persist">Necha marta<div class="num"><input type="number" id="f-count" min="1" max="100" inputmode="numeric" aria-label="Necha marta"> marta, har <input type="number" id="f-min" min="1" max="1440" inputmode="numeric" aria-label="Necha daqiqada bir"> daqiqada</div></div>
-  <div class="f cat">Kategoriya<div class="ch" id="f-cats"></div></div>
+  <div class="f"><span data-t="when"></span><div class="ch" id="f-day"><button type="button" data-v="" data-t="noTime"></button><button type="button" data-v="0" data-t="today"></button><button type="button" data-v="1" data-t="tomorrow"></button></div>
+    <div class="when"><input type="date" id="f-date" data-a="date"><input type="time" id="f-time" data-a="time"></div></div>
+  <div class="f"><span data-t="pri"></span><div class="ch" id="f-pri"><button type="button" data-v="oddiy" data-t="oddiy"></button><button type="button" data-v="muhim" data-t="muhim"></button><button type="button" data-v="shoshilinch" data-t="shoshilinch"></button></div></div>
+  <div class="f rec"><span data-t="repeat"></span><div class="ch" id="f-rec"><button type="button" data-v="once" data-t="once"></button><button type="button" data-v="daily" data-t="daily"></button><button type="button" data-v="weekly" data-t="weekly"></button><button type="button" data-v="monthly" data-t="monthly"></button><button type="button" data-v="persist" data-t="persist"></button></div></div>
+  <div class="f" id="f-persist"><span data-t="count"></span><div class="num"><input type="number" id="f-count" min="1" max="100" inputmode="numeric" data-a="count"> <span data-t="every"></span> <input type="number" id="f-min" min="1" max="1440" inputmode="numeric" data-a="everyA"> <span data-t="min"></span></div></div>
+  <div class="f cat"><span data-t="cat"></span><div class="ch" id="f-cats"></div></div>
   <p class="err" id="f-err" role="alert" hidden></p>
   <button class="save" id="f-save"></button>
-  <div class="edit-acts" id="f-acts"><button type="button" id="f-test">Sinab ko'rish</button><button type="button" id="f-cancel">Bekor qilish</button><button type="button" class="del" id="f-del">O'chirish</button></div>
+  <div class="edit-acts" id="f-acts"><button type="button" id="f-test" data-t="test"></button><button type="button" id="f-cancel" data-t="cancel"></button><button type="button" class="del" id="f-del" data-t="del"></button></div>
 </form>
 <div id="side-cats"></div></aside>
 </div>
 
 <div class="dock"><button type="button" class="add" id="open"><b style="font-weight:400" id="open-t"></b><span><svg width="22" height="22" style="stroke-width:2.4"><use href="#plus"/></svg></span></button>
-<nav><button type="button" data-s="day"><svg width="21" height="21"><use href="#list"/></svg>Kun</button><button type="button" data-s="rem"><svg width="21" height="21"><use href="#bell"/></svg>Eslatmalar</button></nav></div>
+<nav><button type="button" data-s="day"><svg width="21" height="21"><use href="#list"/></svg><span data-t="day"></span></button><button type="button" data-s="rem"><svg width="21" height="21"><use href="#bell"/></svg><span data-t="rems"></span></button></nav></div>
 <div class="shade" id="shade" hidden></div>
-<div class="toast" id="toast" role="status" hidden><span id="toast-t"></span><button type="button" id="toast-u">Bekor qilish</button></div>
+<div class="toast" id="toast" role="status" hidden><span id="toast-t"></span><button type="button" id="toast-u" data-t="undo"></button></div>
+<script src="i18n.js"></script>
 <script>
 (() => {
 const $ = id => document.getElementById(id), root = document.documentElement, body = document.body;
 const wide = matchMedia('(min-width:1100px)');
-const WD = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'], WS = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'];
-const MO = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
-const PRI = { shoshilinch: 0, muhim: 1, oddiy: 2 }, PRI_T = { shoshilinch: 'Shoshilinch', muhim: 'Muhim' };
-const REC = { daily: 'Har kuni', weekly: 'Har hafta', monthly: 'Har oy', persist: "To'xtatmaguncha", once: 'Bir marta' };
-const HINT = { todo: 'Nima qilish kerak?', rem: 'Nimani eslatish kerak?' };
+const PRI = { shoshilinch: 0, muhim: 1, oddiy: 2 };
+let lang = 'uz', X = I18N.uz;
 
 /* ---------- helpers ---------- */
 const p2 = n => String(n).padStart(2, '0');
@@ -325,9 +348,9 @@ const hm = d => p2(d.getHours()) + ':' + p2(d.getMinutes());
 const ymd = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
 const day0 = (d, n = 0) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const dayDiff = (a, b) => Math.round((day0(a) - day0(b)) / 864e5);
-const longDate = d => WD[d.getDay()] + ', ' + d.getDate() + '-' + MO[d.getMonth()];
-const dayName = d => ({ '-1': 'Kecha', 0: 'Bugun', 1: 'Ertaga' })[dayDiff(d, new Date())] || longDate(d);
-const left = ms => { const m = Math.max(1, Math.ceil(ms / 6e4)), h = Math.floor(m / 60); return m < 60 ? m + ' daqiqa' : h < 24 ? h + ' soat' : Math.floor(h / 24) + ' kun'; };
+const longDate = d => X.longDate(X.wd[d.getDay()], d.getDate(), X.mo[d.getMonth()]);
+const dayName = d => X.near[dayDiff(d, new Date())] || longDate(d);
+const left = ms => { const m = Math.max(1, Math.ceil(ms / 6e4)), h = Math.floor(m / 60); return m < 60 ? [m, 'm'] : h < 24 ? [h, 'h'] : [Math.floor(h / 24), 'd']; };
 const clamp = (v, a, b, d) => Math.min(b, Math.max(a, parseInt(v, 10) || d));
 const get = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const put = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
@@ -357,11 +380,11 @@ try { tg?.ready(); tg?.expand(); } catch {}
 const buzz = (kind, v) => { try { tg?.HapticFeedback?.[kind](v); } catch {} };
 
 function theme(t) {
-  root.dataset.theme = t; put('nazorat.theme', t);
+  root.dataset.theme = t; put('planner.theme', t);
   const bg = t === 'light' ? '#eef6f2' : '#0d211b';
   try { tg?.setHeaderColor(bg); tg?.setBackgroundColor(bg); } catch {}
 }
-theme(get('nazorat.theme', 'dark') === 'light' ? 'light' : 'dark');
+theme(get('planner.theme', 'dark') === 'light' ? 'light' : 'dark');
 $('t-theme').onclick = () => theme(root.dataset.theme === 'light' ? 'dark' : 'light');
 
 let toastTimer;
@@ -385,10 +408,10 @@ async function api(name, data) {
 }
 let queue = Promise.resolve();
 const later = fn => { const p = queue.then(fn); queue = p.catch(() => {}); return p; };
-const offline = e => toast(!login ? 'Telegram xabari kelishi uchun Nazoratni botdan oching.' : e?.status === 401 ? 'Kirish eskirgan. Nazoratni yopib, botdan qayta oching.' : 'Server javob bermadi. Telegram xabari kelmasligi mumkin.');
+const offline = e => toast(!login ? X.openFromBot : e?.status === 401 ? X.expired : X.noServer);
 
 /* ---------- to-dos (kept on this device) ---------- */
-const KEY = 'nazorat.todos.v2';
+const KEY = 'planner.todos.v2';
 let todos = (() => { try { return JSON.parse(get(KEY, '[]')) || []; } catch { return []; } })();
 const save = () => put(KEY, JSON.stringify(todos));
 const isLate = t => !t.done && t.due && new Date(t.due) < new Date();
@@ -409,7 +432,7 @@ function sync(id) {
   }).catch(offline);
 }
 
-let view = get('nazorat.todos.filter', 'all'), byPri = get('nazorat.todos.sort', '0') === '1', cat = get('nazorat.todos.catFilter', 'all'), q = '';
+let view = get('planner.todos.filter', 'all'), byPri = get('planner.todos.sort', '0') === '1', cat = get('planner.todos.catFilter', 'all'), q = '';
 if (!['all', 'open', 'done'].includes(view)) view = 'all';
 let sel = day0(new Date()), selIsToday = true, lateAll = false;
 const cats = () => [...new Set(todos.map(t => t.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b));
@@ -423,20 +446,20 @@ function toggle(t, btn) {
 function removeTodo(t) {
   const i = todos.indexOf(t); if (i < 0) return;
   todos.splice(i, 1); save(); render(); sync(t.id);
-  toast("O'chirildi: " + t.text, () => { todos.splice(Math.min(i, todos.length), 0, t); save(); render(); sync(t.id); });
+  toast(X.deleted(t.text), () => { todos.splice(Math.min(i, todos.length), 0, t); save(); render(); sync(t.id); });
 }
 function toTomorrow(t) {
   const d = new Date(t.due), n = day0(new Date(), 1);
   t.due = ymd(n) + 'T' + hm(d); save(); render(); sync(t.id);
-  toast("Ertaga " + hm(d) + " ga o'tkazildi");
+  toast(X.moved(hm(d)));
 }
 
-const dot = t => el('button', { type: 'button', cls: 'dot ' + (t.done ? 'ok' : t.pri), 'aria-label': (t.done ? 'Bajarilmagan deb belgilash: ' : 'Bajarildi: ') + t.text, 'data-k': 'd' + t.id, on: e => toggle(t, e.currentTarget) }, t.done ? icon('check') : null);
+const dot = t => el('button', { type: 'button', cls: 'dot ' + (t.done ? 'ok' : t.pri), 'aria-label': t.done ? X.undoDone(t.text) : X.doDone(t.text), 'data-k': 'd' + t.id, on: e => toggle(t, e.currentTarget) }, t.done ? icon('check') : null);
 function meta(parts, pri) {
-  const p = PRI_T[pri] ? el('span', { cls: 'am ' + pri }, PRI_T[pri]) : null, rest = parts.filter(Boolean).join(', ');
+  const p = PRI[pri] < 2 ? el('span', { cls: 'am ' + pri }, X.st[pri]) : null, rest = parts.filter(Boolean).join(', ');
   return p || rest ? el('span', { cls: 'm', style: 'display:block' }, p, p && rest ? ', ' : null, rest) : null;
 }
-const text = (t, parts, k) => el('button', { type: 'button', cls: 'b', 'data-k': 't' + t.id, 'aria-label': 'Tahrirlash: ' + t.text, on: () => edit(k, t) }, el('span', { cls: 't', style: 'display:block' }, t.text), meta(parts, t.pri));
+const text = (t, parts, k) => el('button', { type: 'button', cls: 'b', 'data-k': 't' + t.id, 'aria-label': X.edit(t.text), on: () => edit(k, t) }, el('span', { cls: 't', style: 'display:block' }, t.text), meta(parts, t.pri));
 const row = t => el('div', { cls: 'row' + (t.done ? ' done' : '') }, text(t, [t.cat, t.due && dayName(new Date(t.due)) + ' ' + hm(new Date(t.due))], 'todo'), dot(t));
 const group = (title, list) => list.length ? el('section', { cls: 'any' }, el('h2', null, title), ...list.map(row)) : null;
 
@@ -446,7 +469,7 @@ function remOn(d) {
     const n = dayDiff(d, new Date(r.nextAt)); return n === 0 || (r.recurrence === 'daily' && n > 0);
   });
 }
-const recText = r => r.recurrence === 'persist' ? (r.firedCount || 0) + '/' + (r.repeatCount || 1) + ' marta, har ' + Math.max(1, Math.round((r.repeatIntervalSec || 300) / 60)) + ' daqiqada' : (REC[r.recurrence] || '').toLowerCase();
+const recText = r => r.recurrence === 'persist' ? X.rec(r.firedCount || 0, r.repeatCount || 1, Math.max(1, Math.round((r.repeatIntervalSec || 300) / 60))) : (X.st[r.recurrence] || '').toLowerCase();
 
 function render() {
   const now = new Date(); if (selIsToday) sel = day0(now);
@@ -454,7 +477,7 @@ function render() {
   const pool = todos.filter(t => cat === 'all' || t.cat === cat);
   const found = q ? pool.filter(t => (t.text + ' ' + (t.cat || '')).toLowerCase().includes(q)) : pool;
   const flat = q || view !== 'all' || byPri;
-  $('title').textContent = dayDiff(sel, now) >= -1 && dayDiff(sel, now) <= 1 ? dayName(sel) : WD[sel.getDay()];
+  $('title').textContent = dayDiff(sel, now) >= -1 && dayDiff(sel, now) <= 1 ? dayName(sel) : X.wd[sel.getDay()];
   $('date').textContent = longDate(sel);
 
   const mon = day0(now, -((now.getDay() + 6) % 7));
@@ -462,7 +485,7 @@ function render() {
   draw($('week'), [...Array(7)].map((_, i) => {
     const d = day0(mon, i), on = dayDiff(d, sel) === 0;
     const has = pool.some(t => !t.done && t.due && dayDiff(new Date(t.due), d) === 0) || reminders.some(r => r.enabled && r.recurrence !== 'daily' && dayDiff(new Date(r.nextAt), d) === 0);
-    return el('button', { type: 'button', 'aria-current': on ? 'date' : null, 'aria-label': longDate(d) + (has ? ', ish bor' : ''), 'data-k': 'w' + i, on: () => { sel = d; selIsToday = dayDiff(d, new Date()) === 0; render(); if (!F.id) resetForm(); } }, WS[d.getDay()], el('b', null, String(d.getDate())), el('i', { cls: has ? 'has' : null }));
+    return el('button', { type: 'button', 'aria-current': on ? 'date' : null, 'aria-label': longDate(d) + (has ? X.busy : ''), 'data-k': 'w' + i, on: () => { sel = d; selIsToday = dayDiff(d, new Date()) === 0; render(); if (!F.id) resetForm(); } }, X.ws[d.getDay()], el('b', null, String(d.getDate())), el('i', { cls: has ? 'has' : null }));
   }));
 
   const out = [];
@@ -470,56 +493,56 @@ function render() {
     const list = found.filter(t => view === 'all' || (view === 'done') === !!t.done);
     const when = t => t.due ? +new Date(t.due) : Infinity;
     list.sort((a, b) => !!a.done - !!b.done || (byPri ? PRI[a.pri] - PRI[b.pri] : 0) || (when(a) === when(b) ? 0 : when(a) - when(b)));
-    out.push(group(q ? 'Topildi: ' + list.length : view === 'done' ? 'Bajarilgan' : view === 'open' ? 'Ochiq vazifalar' : 'Hamma vazifalar', list) ||
-      el('p', { cls: 'none' }, q ? 'Bunday vazifa topilmadi.' : "Bu ro'yxat bo'sh.", ' ', el('button', { type: 'button', on: clearFilters }, 'Kun rejasiga qaytish')));
+    out.push(group(q ? X.found(list.length) : view === 'done' ? X.done : view === 'open' ? X.openTodos : X.allTodos, list) ||
+      el('p', { cls: 'none' }, q ? X.notFound : X.emptyList, ' ', el('button', { type: 'button', on: clearFilters }, X.backToPlan)));
   } else {
     const today = dayDiff(sel, now) === 0, late = today ? pool.filter(isLate).sort((a, b) => new Date(a.due) - new Date(b.due)) : [];
     if (late.length) {
       const shown = lateAll ? late : late.slice(0, 3);
-      out.push(el('section', { cls: 'late', 'aria-label': 'Kechikkan' }, ...shown.map(t => { const d = new Date(t.due); return el('div', { cls: 'late-item', style: 'display:block;width:100%' },
-        el('p', null, 'Kechikdi, muddati ' + (dayDiff(d, now) === 0 ? '' : dayDiff(d, now) === -1 ? 'kecha ' : dayName(d) + ' ') + hm(d) + ' edi'),
+      out.push(el('section', { cls: 'late', 'aria-label': X.late }, ...shown.map(t => { const d = new Date(t.due); return el('div', { cls: 'late-item', style: 'display:block;width:100%' },
+        el('p', null, X.lateBy(dayDiff(d, now), longDate(d), hm(d))),
         el('strong', null, el('button', { type: 'button', cls: 'b', style: 'height:auto;font:inherit;color:inherit', 'data-k': 't' + t.id, on: () => edit('todo', t) }, t.text)),
-        el('div', null, el('button', { type: 'button', 'data-k': 'l' + t.id, on: () => toggle(t) }, 'Bajarildi'), el('button', { type: 'button', 'data-k': 'm' + t.id, on: () => toTomorrow(t) }, "Ertaga o'tkazish"))); }),
-        late.length > 3 ? el('button', { type: 'button', cls: 'more', 'data-k': 'more', on: () => { lateAll = !lateAll; render(); } }, lateAll ? "Yig'ish" : 'Yana ' + (late.length - 3) + ' ta kechikkan') : null));
+        el('div', null, el('button', { type: 'button', 'data-k': 'l' + t.id, on: () => toggle(t) }, X.markDone), el('button', { type: 'button', 'data-k': 'm' + t.id, on: () => toTomorrow(t) }, X.toTomorrow))); }),
+        late.length > 3 ? el('button', { type: 'button', cls: 'more', 'data-k': 'more', on: () => { lateAll = !lateAll; render(); } }, lateAll ? X.less : X.moreLate(late.length - 3)) : null));
     }
     const items = pool.filter(t => t.due && dayDiff(new Date(t.due), sel) === 0 && !late.includes(t)).map(t => ({ at: new Date(t.due), t }));
     if (cat === 'all') remOn(sel).forEach(r => { const n = new Date(r.nextAt), at = new Date(sel); at.setHours(n.getHours(), n.getMinutes()); items.push({ at, r }); });
     items.sort((a, b) => a.at - b.at);
     const lis = items.map(({ at, t, r }) => t
       ? [at, el('li', { cls: t.done ? 'done' : null }, el('time', null, hm(at)), dot(t), text(t, [t.cat], 'todo'))]
-      : [at, el('li', null, el('time', null, hm(at)), el('span', { cls: 'dot bell' }, icon('bell')), text(r, ['Eslatma', recText(r)], 'rem'))]);
+      : [at, el('li', null, el('time', null, hm(at)), el('span', { cls: 'dot bell' }, icon('bell')), text(r, [X.st.rem, recText(r)], 'rem'))]);
     if (today && lis.length) {
-      const i = lis.findIndex(([at]) => at > now), bar = [now, el('li', { cls: 'now', 'aria-label': 'Hozir ' + hm(now) }, el('time', null, hm(now)), el('span', { cls: 'bar' }))];
+      const i = lis.findIndex(([at]) => at > now), bar = [now, el('li', { cls: 'now', 'aria-label': X.now + ' ' + hm(now) }, el('time', null, hm(now)), el('span', { cls: 'bar' }))];
       lis.splice(i < 0 ? lis.length : i, 0, bar);
     }
     if (lis.length) out.push(el('ol', { cls: 'day' }, ...lis.map(x => x[1])));
     if (today) {
       const free = pool.filter(t => !t.due).sort((a, b) => !!a.done - !!b.done);
       const next = pool.filter(t => !t.done && t.due && dayDiff(new Date(t.due), now) > 0).sort((a, b) => new Date(a.due) - new Date(b.due));
-      out.push(group('Vaqti belgilanmagan', free), group('Keyingi kunlar', next));
+      out.push(group(X.noTimeSet, free), group(X.nextDays, next));
     }
-    if (!out.some(Boolean)) out.push(el('p', { cls: 'none' }, today && !todos.length ? "Hali vazifa yo'q. Birinchisini yozib qo'shing." : cat !== 'all' ? "Bu kategoriyada shu kunga ish yo'q." : "Bu kunga ish yo'q."));
+    if (!out.some(Boolean)) out.push(el('p', { cls: 'none' }, today && !todos.length ? X.firstTodo : cat !== 'all' ? X.catEmpty : X.dayEmpty));
   }
   draw($('plan'), out);
 
   /* filter panel, sidebar and form categories */
   const cnt = f => pool.filter(f).length;
   const chip = (v, label, on, fn) => el('button', { type: 'button', 'aria-pressed': on, 'data-k': 'c' + v, on: fn }, label);
-  draw($('p-status'), [['all', 'Kun rejasi'], ['open', 'Ochiq ' + cnt(t => !t.done)], ['done', 'Bajarilgan ' + cnt(t => t.done)]].map(([v, l]) => chip(v, l, String(view === v), () => { view = v; put('nazorat.todos.filter', v); render(); })));
-  const setCat = v => { cat = v; put('nazorat.todos.catFilter', v); render(); };
+  draw($('p-status'), [['all', X.plan], ['open', X.openN(cnt(t => !t.done))], ['done', X.doneN(cnt(t => t.done))]].map(([v, l]) => chip(v, l, String(view === v), () => { view = v; put('planner.todos.filter', v); render(); })));
+  const setCat = v => { cat = v; put('planner.todos.catFilter', v); render(); };
   $('p-catf').hidden = !cs.length;
-  draw($('p-cats'), ['all', ...cs].map(c => chip('_' + c, c === 'all' ? 'Hammasi' : c, String(cat === c), () => setCat(c))));
+  draw($('p-cats'), ['all', ...cs].map(c => chip('_' + c, c === 'all' ? X.all : c, String(cat === c), () => setCat(c))));
   const open = c => todos.filter(t => !t.done && (c === 'all' || t.cat === c)).length;
-  draw($('side-cats'), cs.length ? [el('h2', null, 'Kategoriyalar'), el('ul', null, ...['all', ...cs].map(c => el('li', null, el('button', { type: 'button', 'aria-pressed': String(cat === c), 'data-k': 's' + c, on: () => setCat(c) }, c === 'all' ? 'Hammasi' : c, el('span', null, String(open(c)))))))] : []);
+  draw($('side-cats'), cs.length ? [el('h2', null, X.cats), el('ul', null, ...['all', ...cs].map(c => el('li', null, el('button', { type: 'button', 'aria-pressed': String(cat === c), 'data-k': 's' + c, on: () => setCat(c) }, c === 'all' ? X.all : c, el('span', null, String(open(c)))))))] : []);
   $('p-sort').setAttribute('aria-pressed', byPri);
   $('p-clear').hidden = !todos.some(t => t.done);
   $('t-panel').setAttribute('aria-pressed', String(view !== 'all' || byPri || cat !== 'all'));
 }
-function clearFilters() { view = 'all'; byPri = false; q = ''; $('q').value = ''; put('nazorat.todos.filter', 'all'); put('nazorat.todos.sort', '0'); render(); }
-$('p-sort').onclick = () => { byPri = !byPri; put('nazorat.todos.sort', byPri ? '1' : '0'); render(); };
+function clearFilters() { view = 'all'; byPri = false; q = ''; $('q').value = ''; put('planner.todos.filter', 'all'); put('planner.todos.sort', '0'); render(); }
+$('p-sort').onclick = () => { byPri = !byPri; put('planner.todos.sort', byPri ? '1' : '0'); render(); };
 $('p-clear').onclick = () => {
   const old = todos, gone = todos.filter(t => t.done); todos = todos.filter(t => !t.done); save(); render(); gone.forEach(t => sync(t.id));
-  toast(gone.length + ' ta bajarilgan vazifa tozalandi', () => { const added = todos.filter(t => !old.includes(t)); todos = [...added, ...old.filter(t => gone.includes(t) || todos.includes(t))]; save(); render(); gone.forEach(t => sync(t.id)); });
+  toast(X.cleared(gone.length), () => { const added = todos.filter(t => !old.includes(t)); todos = [...added, ...old.filter(t => gone.includes(t) || todos.includes(t))]; save(); render(); gone.forEach(t => sync(t.id)); });
 };
 const reveal = (btn, box, on = box.hidden) => { box.hidden = !on; btn.setAttribute('aria-expanded', on); return on; };
 $('t-panel').onclick = () => reveal($('t-panel'), $('panel'));
@@ -536,7 +559,7 @@ const change = fn => later(fn).catch(offline).then(load);
 const isOn = r => el('button', { type: 'button', cls: 'sw', role: 'switch', 'aria-checked': String(!!r.enabled), 'aria-label': r.text, 'data-k': 'x' + r.id, on: e => {
   const b = e.currentTarget, on = !r.enabled; b.setAttribute('aria-checked', on); buzz('impactOccurred', 'light');
   if (on && r.recurrence !== 'persist' && new Date(r.nextAt) < new Date()) {
-    if (r.recurrence === 'once') { b.setAttribute('aria-checked', 'false'); edit('rem', r); fail("Bu eslatmaning vaqti o'tib ketgan. Yangi vaqt tanlang."); return; }
+    if (r.recurrence === 'once') { b.setAttribute('aria-checked', 'false'); edit('rem', r); fail(X.pastRem); return; }
     const at = new Date(r.nextAt), step = { daily: d => d.setDate(d.getDate() + 1), weekly: d => d.setDate(d.getDate() + 7), monthly: d => d.setMonth(d.getMonth() + 1) }[r.recurrence];
     while (at < new Date()) step(at);
     change(() => api('reminders-update', { id: r.id, patch: { enabled: true, nextAt: at.toISOString() } })); return;
@@ -545,30 +568,30 @@ const isOn = r => el('button', { type: 'button', cls: 'sw', role: 'switch', 'ari
 } });
 function remRow(r) {
   const at = new Date(r.nextAt), ms = at - new Date();
-  const info = r.recurrence === 'persist' ? recText(r) : !r.enabled ? (r.recurrence === 'once' && r.lastFiredAt ? 'Yuborilgan, ' : "To'xtatilgan, ") + dayName(at) : dayName(at) + (ms > 0 ? (dayDiff(at, new Date()) < 2 ? ', ' + left(ms) + 'dan keyin' : '') : ', hozir keladi');
+  const info = r.recurrence === 'persist' ? recText(r) : !r.enabled ? (r.recurrence === 'once' && r.lastFiredAt ? X.sent : X.paused) + ', ' + dayName(at) : dayName(at) + (ms > 0 ? (dayDiff(at, new Date()) < 2 ? ', ' + X.inTime(...left(ms)) : '') : ', ' + X.comingNow);
   return el('div', { cls: 'rem' + (r.enabled ? '' : ' off') }, el('time', null, hm(at)), text(r, [info], 'rem'), isOn(r));
 }
 function renderRem() {
   const out = [], sort = (a, b) => (remPri ? PRI[a.pri || 'oddiy'] - PRI[b.pri || 'oddiy'] : 0) || new Date(a.nextAt) - new Date(b.nextAt);
   const on = reminders.filter(r => r.enabled).sort(sort), off = reminders.filter(r => !r.enabled).sort((a, b) => new Date(b.pausedAt || b.nextAt) - new Date(a.pausedAt || a.nextAt));
-  if (remState === 'login') out.push(el('p', { cls: 'none' }, login ? 'Kirish eskirgan yoki ruxsat yo\'q. Nazoratni yopib, botdan qayta oching. ' : 'Eslatmalar faqat Telegram ichida ochiladi. ', el('a', { href: BOT, target: '_blank', rel: 'noopener' }, 'Botni ochish')));
-  else if (remState === 'fail') out.push(el('p', { cls: 'none' }, 'Eslatmalar yuklanmadi. Internetni tekshiring. ', el('button', { type: 'button', on: load }, 'Qayta yuklash')));
-  else if (remState === 'wait') out.push(el('p', { cls: 'none' }, 'Yuklanmoqda'));
-  else if (!reminders.length) out.push(el('p', { cls: 'none' }, "Hali eslatma yo'q. Qo'shsang, vaqti kelganda Telegramga xabar keladi."));
+  if (remState === 'login') out.push(el('p', { cls: 'none' }, (login ? X.noAccess : X.onlyTelegram) + ' ', el('a', { href: BOT, target: '_blank', rel: 'noopener' }, X.openBot)));
+  else if (remState === 'fail') out.push(el('p', { cls: 'none' }, X.loadFail + ' ', el('button', { type: 'button', on: load }, X.reload)));
+  else if (remState === 'wait') out.push(el('p', { cls: 'none' }, X.loading));
+  else if (!reminders.length) out.push(el('p', { cls: 'none' }, X.noRems));
   if (on.length) {
     const r = on.reduce((a, b) => new Date(b.nextAt) < new Date(a.nextAt) ? b : a), at = new Date(r.nextAt), ms = at - new Date(), n = r.repeatCount || 1, f = r.firedCount || 0, per = r.recurrence === 'persist';
-    out.push(el('section', { cls: 'next', 'aria-label': 'Eng yaqin eslatma' }, el('p', { cls: 'big' }, ms <= 0 ? 'Hozir' : left(ms)), el('p', { cls: 't' }, r.text),
-      el('p', { cls: 'm' }, dayName(at) + ' soat ' + hm(at) + ' da keladi.' + (per ? ' ' + n + ' tadan ' + f + ' tasi keldi.' : '')),
+    out.push(el('section', { cls: 'next', 'aria-label': X.nearest }, el('p', { cls: 'big' }, ms <= 0 ? X.now : X.left(...left(ms))), el('p', { cls: 't' }, r.text),
+      el('p', { cls: 'm' }, X.arrives(dayName(at), hm(at)) + (per ? ' ' + X.sentOf(f, n) : '')),
       per && n <= 20 ? el('div', { cls: 'prog', 'aria-hidden': 'true' }, ...[...Array(n)].map((_, i) => el('i', { cls: i < f ? 'on' : null }))) : null));
   }
-  for (const k of ['persist', 'daily', 'weekly', 'monthly', 'once']) { const l = on.filter(r => r.recurrence === k); if (l.length) out.push(el('section', { cls: 'grp' }, el('h2', null, REC[k]), ...l.map(remRow))); }
-  if (off.length) { const d = el('details', { cls: 'grp off-list', open: offOpen }, el('summary', { 'data-k': 'off' }, "To'xtatilgan: " + off.length), ...off.map(remRow)); d.ontoggle = () => { offOpen = d.open; }; out.push(d); }
+  for (const k of ['persist', 'daily', 'weekly', 'monthly', 'once']) { const l = on.filter(r => r.recurrence === k); if (l.length) out.push(el('section', { cls: 'grp' }, el('h2', null, X.st[k]), ...l.map(remRow))); }
+  if (off.length) { const d = el('details', { cls: 'grp off-list', open: offOpen }, el('summary', { 'data-k': 'off' }, X.pausedN(off.length)), ...off.map(remRow)); d.ontoggle = () => { offOpen = d.open; }; out.push(d); }
   draw($('rems'), out);
 }
 $('r-sort').onclick = () => { remPri = !remPri; $('r-sort').setAttribute('aria-pressed', remPri); renderRem(); };
 function removeRem(r) {
   change(() => api('reminders-delete', { id: r.id }));
-  toast("O'chirildi: " + r.text, () => change(async () => {
+  toast(X.deleted(r.text), () => change(async () => {
     const n = await api('reminders-create', { text: r.text, atUTC: r.nextAt, recurrence: r.recurrence, pri: r.pri, repeatCount: r.repeatCount, repeatIntervalSec: r.repeatIntervalSec });
     if (!r.enabled || r.firedCount) await api('reminders-update', { id: n.id, patch: { enabled: r.enabled, firedCount: r.firedCount || 0 } });
   }));
@@ -581,7 +604,7 @@ const nextHour = () => { const d = new Date(); d.setHours(d.getHours() + 1, 0, 0
 function paint() {
   const rem = F.kind === 'rem';
   $('sheet').classList.toggle('is-rem', rem); press($('f-kind'), F.kind); $('f-kind').hidden = !!F.id;
-  $('f-text').placeholder = HINT[F.kind]; $('f-text').setAttribute('aria-label', HINT[F.kind]);
+  $('f-text').placeholder = X.hint[F.kind]; $('f-text').setAttribute('aria-label', X.hint[F.kind]);
   press($('f-pri'), F.pri); press($('f-rec'), F.rec);
   $('f-persist').hidden = !rem || F.rec !== 'persist';
   const d = $('f-date').value, now = new Date(); $('f-date').min = ymd(now);
@@ -590,9 +613,9 @@ function paint() {
   $('f-time').hidden = !d;
   const cs = cats(); if (F.cat && !cs.includes(F.cat)) cs.push(F.cat);
   draw($('f-cats'), [...cs.map(c => el('button', { type: 'button', 'aria-pressed': String(F.cat === c), 'data-k': 'f' + c, on: () => { F.cat = F.cat === c ? null : c; F.newCat = false; paint(); } }, c)),
-    F.newCat ? null : el('button', { type: 'button', 'aria-label': 'Yangi kategoriya', on: () => { F.newCat = true; paint(); $('newcat').focus(); } }, '+')]);
-  if (F.newCat) { const i = el('input', { cls: 'newcat', id: 'newcat', maxlength: 30, placeholder: 'Yangi nom', 'aria-label': 'Yangi kategoriya nomi', value: F.typed || '' }); i.oninput = () => { F.typed = i.value; }; $('f-cats').append(i); }
-  $('f-save').textContent = F.id ? 'Saqlash' : rem ? "Eslatma qo'shish" : "Vazifa qo'shish";
+    F.newCat ? null : el('button', { type: 'button', 'aria-label': X.newCat, on: () => { F.newCat = true; paint(); $('newcat').focus(); } }, '+')]);
+  if (F.newCat) { const i = el('input', { cls: 'newcat', id: 'newcat', maxlength: 30, placeholder: X.newCatP, 'aria-label': X.newCat, value: F.typed || '' }); i.oninput = () => { F.typed = i.value; }; $('f-cats').append(i); }
+  $('f-save').textContent = F.id ? X.save : rem ? X.addRem : X.addTodo;
   $('f-acts').hidden = !F.id; $('f-test').hidden = !rem;
 }
 function setWhen(d) { $('f-date').value = d ? ymd(d) : ''; $('f-time').value = d ? hm(d) : ''; }
@@ -626,10 +649,10 @@ $('f-time').onchange = () => fail();
 $('sheet').onsubmit = e => {
   e.preventDefault();
   const txt = $('f-text').value.trim(), d = $('f-date').value, tm = $('f-time').value, at = d && tm ? new Date(d + 'T' + tm) : null, moved = d + tm !== F.was;
-  if (!txt) { fail(F.kind === 'rem' ? 'Nimani eslatishni yozing.' : 'Vazifani yozing.'); $('f-text').focus(); return; }
-  if (d && !at) return fail('Soatni ham tanlang.');
-  if (F.kind === 'rem' && !at) return fail('Kun va soatni tanlang.');
-  if (at && at < new Date() && moved) return fail("Bu vaqt o'tib ketgan. Keyingi vaqtni tanlang.");
+  if (!txt) { fail(F.kind === 'rem' ? X.needRem : X.needTodo); $('f-text').focus(); return; }
+  if (d && !at) return fail(X.needTime);
+  if (F.kind === 'rem' && !at) return fail(X.needWhen);
+  if (at && at < new Date() && moved) return fail(X.past);
   const c = (F.newCat && (F.typed || '').trim()) || F.cat;
   if (F.kind === 'todo') {
     let t = F.id && todos.find(x => x.id === F.id);
@@ -649,7 +672,7 @@ $('f-del').onclick = () => { const x = F.item, k = F.kind; close(); k === 'todo'
 $('f-cancel').onclick = () => close();
 $('f-test').onclick = async () => {
   const b = $('f-test'); b.disabled = true;
-  try { const r = await api('reminders-run', { id: F.id }); toast(r.ok ? 'Sinov xabari Telegramga yuborildi' : 'Telegram xabarni qabul qilmadi'); } catch (e) { offline(e); }
+  try { const r = await api('reminders-run', { id: F.id }); toast(r.ok ? X.testSent : X.testFail); } catch (e) { offline(e); }
   b.disabled = false;
 };
 
@@ -665,7 +688,7 @@ function close() { const o = opener, k = o?.dataset?.k; resetForm(body.dataset.v
 function place() { if (wide.matches) document.querySelector('.name').after($('sheet')); else body.append($('sheet')); sheet(false); }
 function show(v) {
   body.dataset.view = v; document.querySelectorAll('nav button').forEach(b => b.dataset.s === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  $('open-t').textContent = HINT[v === 'rem' ? 'rem' : 'todo']; resetForm(v === 'rem' ? 'rem' : 'todo'); scrollTo(0, 0);
+  $('open-t').textContent = X.hint[v === 'rem' ? 'rem' : 'todo']; resetForm(v === 'rem' ? 'rem' : 'todo'); scrollTo(0, 0);
 }
 document.querySelectorAll('nav button').forEach(b => { b.onclick = () => { show(b.dataset.s); buzz('impactOccurred', 'light'); }; });
 $('open').onclick = () => { resetForm(); sheet(true); };
@@ -673,7 +696,22 @@ $('shade').onclick = close;
 addEventListener('keydown', e => { if (e.key === 'Escape' && (F.id || (!wide.matches && !$('sheet').hidden))) close(); });
 wide.addEventListener('change', place);
 
-place(); show('day'); render(); renderRem(); load();
+/* ---------- language: the saved choice, then the language of Telegram or the browser ---------- */
+function setLang(l) {
+  lang = I18N[l] ? l : 'uz'; X = I18N[lang]; root.lang = lang; $('t-lang').value = lang;
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = X.st[e.dataset.t]; });
+  document.querySelectorAll('[data-a]').forEach(e => e.setAttribute('aria-label', X.st[e.dataset.a]));
+  document.querySelectorAll('[data-p]').forEach(e => { e.placeholder = X.st[e.dataset.p]; });
+}
+/* the bot writes in the same language, so the server has to know it */
+const tellLang = () => { if (login && get('planner.lang.sent', '') !== lang) { const l = lang; later(() => api('lang', { lang: l })).then(() => put('planner.lang.sent', l)).catch(() => {}); } };
+$('t-lang').onchange = () => {
+  setLang($('t-lang').value); put('planner.lang', lang); tellLang();
+  fail(); paint(); render(); renderRem(); $('open-t').textContent = X.hint[body.dataset.view === 'rem' ? 'rem' : 'todo'];
+};
+setLang(get('planner.lang', '') || (tg?.initDataUnsafe?.user?.language_code || navigator.language || 'uz').slice(0, 2).toLowerCase().replace(/^(?!uz|ru).*/, 'en'));
+
+place(); show('day'); render(); renderRem(); load(); tellLang();
 /* to-dos whose Telegram message could not be booked earlier (no connection) get another try */
 if (login) todos.filter(t => !t.done && t.due && !t.notifyId && new Date(t.due) > new Date()).forEach(t => sync(t.id));
 setInterval(() => { if (!document.hidden) { render(); renderRem(); } }, 20000);
