@@ -1,4 +1,4 @@
-import { buildNotifyText, guarded, json, ownerOf, readAll, sendTelegram } from "./_shared/lib.mjs";
+import { buildNotifyText, guarded, json, langOf, openButton, ownerOf, readAll, sendTelegram, textsOf } from "./_shared/lib.mjs";
 
 export default guarded(async (req, user) => {
   if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
@@ -8,6 +8,7 @@ export default guarded(async (req, user) => {
   const rec = (await readAll()).find((r) => r.id === id && ownerOf(r) === user);
   if (!rec) return json({ error: "not found" }, 404);
 
-  const ok = await sendTelegram(user, buildNotifyText(rec) + "\n<i>Sinov xabari, jadval o'zgarmadi</i>");
+  const lang = await langOf(user);
+  const ok = await sendTelegram(user, `${buildNotifyText(rec, lang)}\n<i>${textsOf(lang).test}</i>`, openButton(lang));
   return json({ ok });
 });

@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 
-const APP_URL = "https://azizx-nazorat.netlify.app/";
+const APP_URL = "https://azizx-planner.netlify.app/";
 const MAX_LOGIN_AGE_SEC = 3 * 24 * 3600;
 
 // TELEGRAM_CHAT_ID is a comma-separated list of the people who may use the app; the first one is the owner
@@ -35,8 +35,8 @@ function telegramUser(initData) {
 export function guarded(handler) {
   return async (req) => {
     let user = null;
-    const key = req.headers.get("x-nazorat-key"), initData = req.headers.get("x-telegram-init-data");
-    if (key && process.env.NAZORAT_KEY && same(key, process.env.NAZORAT_KEY)) user = defaultChatId();
+    const key = req.headers.get("x-planner-key"), initData = req.headers.get("x-telegram-init-data");
+    if (key && process.env.PLANNER_KEY && same(key, process.env.PLANNER_KEY)) user = defaultChatId();
     else if (initData) user = telegramUser(initData);
     if (!user) return json({ error: "login required" }, 401);
     if (!allowedIds().includes(user)) return json({ error: "not allowed" }, 403);
@@ -52,9 +52,32 @@ export const clampInt = (v, min, max, fallback) => Math.min(max, Math.max(min, p
 export const RECURRENCES = ["once", "daily", "weekly", "monthly", "persist"];
 export const PRIORITIES = ["oddiy", "muhim", "shoshilinch"];
 
-const OPEN_APP = { text: "Nazoratni ochish", web_app: { url: APP_URL } };
+// The texts of the bot, in the language each person chose in the app
+const TEXTS = {
+  uz: {
+    open: "Azizx Planner'ni ochish", todo: "Vazifa", reminder: "Eslatma", muhim: "🟡 Muhim", shoshilinch: "🔴 Shoshilinch",
+    progress: (n, total, min) => `${total} tadan ${n} tasi, har ${min} daqiqada keladi`, test: "Sinov xabari, jadval o'zgarmadi",
+  },
+  en: {
+    open: "Open Azizx Planner", todo: "To-do", reminder: "Reminder", muhim: "🟡 Important", shoshilinch: "🔴 Urgent",
+    progress: (n, total, min) => `${n} of ${total}, every ${min} min`, test: "Test message, the schedule did not change",
+  },
+  ru: {
+    open: "Открыть Azizx Planner", todo: "Задача", reminder: "Напоминание", muhim: "🟡 Важно", shoshilinch: "🔴 Срочно",
+    progress: (n, total, min) => `${n} из ${total}, каждые ${min} мин`, test: "Пробное сообщение, расписание не изменилось",
+  },
+};
+export const isLang = (v) => Object.hasOwn(TEXTS, v);
+const langStore = () => getStore({ name: "languages", consistency: "strong" });
+export const saveLang = (user, lang) => langStore().set(user, lang);
+// A message in the wrong language is better than no message, so a failed read falls back to Uzbek
+export async function langOf(user) {
+  try { const v = await langStore().get(user); return isLang(v) ? v : "uz"; } catch { return "uz"; }
+}
+export const textsOf = (lang) => TEXTS[lang];
+export const openButton = (lang) => ({ text: TEXTS[lang].open, web_app: { url: APP_URL } });
 
-export async function sendTelegram(chatId, text, button = OPEN_APP) {
+export async function sendTelegram(chatId, text, button) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: "POST",
@@ -71,15 +94,13 @@ export function escapeHtml(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-const PRI_LABEL = { muhim: "🟡 Muhim ", shoshilinch: "🔴 Shoshilinch " };
-
-export function buildNotifyText(rec) {
-  const kind = rec.kind === "todo" ? "vazifa" : "eslatma", pri = PRI_LABEL[rec.pri];
-  let msg = `${pri ? pri + kind : "🔔 " + kind[0].toUpperCase() + kind.slice(1)}\n<b>${escapeHtml(rec.text)}</b>`;
+export function buildNotifyText(rec, lang) {
+  const t = TEXTS[lang], kind = rec.kind === "todo" ? t.todo : t.reminder, pri = rec.pri === "oddiy" ? null : t[rec.pri];
+  let msg = `${pri ? `${pri}: ${kind.toLowerCase()}` : `🔔 ${kind}`}\n<b>${escapeHtml(rec.text)}</b>`;
   if (rec.recurrence === "persist") {
     const n = rec.firedCount || 0, total = rec.repeatCount || 1;
     const min = Math.max(1, Math.round((rec.repeatIntervalSec || 300) / 60));
-    msg += `\n${total} tadan ${n} tasi, har ${min} daqiqada keladi`;
+    msg += `\n${t.progress(n, total, min)}`;
   }
   return msg;
 }

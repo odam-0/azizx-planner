@@ -1,4 +1,4 @@
-import { buildNotifyText, nextOccurrence, ownerOf, readAll, sendTelegram, writeAll } from "./_shared/lib.mjs";
+import { buildNotifyText, langOf, nextOccurrence, openButton, ownerOf, readAll, sendTelegram, writeAll } from "./_shared/lib.mjs";
 
 export default async () => {
   const list = await readAll();
@@ -11,7 +11,8 @@ export default async () => {
 
     if (rec.recurrence === "persist") rec.firedCount = (rec.firedCount || 0) + 1;
     try {
-      await sendTelegram(ownerOf(rec), buildNotifyText(rec));
+      const user = ownerOf(rec), lang = await langOf(user);
+      await sendTelegram(user, buildNotifyText(rec, lang), openButton(lang));
     } catch {
       // Telegram could not be reached: leave this one as it was, the next run a minute later tries again
       if (rec.recurrence === "persist") rec.firedCount -= 1;
