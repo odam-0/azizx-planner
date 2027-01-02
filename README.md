@@ -36,3 +36,7 @@ Live: https://azizx-planner.netlify.app (reminders open only inside Telegram, fo
 | `TELEGRAM_CHAT_ID` | Telegram ids that may use the app, separated by commas; the first one is the owner |
 | `PLANNER_KEY` | optional, a secret for your own scripts, sent in the `x-planner-key` header |
 | `GITHUB_USER`, `GITHUB_DAILY_GOAL` | optional, evening reminder when the day has too few GitHub contributions |
+
+## Tests
+
+Run `npm install` and then `npm test`.
