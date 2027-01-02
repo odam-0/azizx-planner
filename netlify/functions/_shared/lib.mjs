@@ -109,12 +109,7 @@ export function nextOccurrence(fromISO, recurrence) {
   const d = new Date(fromISO);
   if (recurrence === "daily") d.setUTCDate(d.getUTCDate() + 1);
   else if (recurrence === "weekly") d.setUTCDate(d.getUTCDate() + 7);
-  else if (recurrence === "monthly") {
-    const day = d.getUTCDate();
-    d.setUTCMonth(d.getUTCMonth() + 1);
-    // a shorter month has no such day: use its last day, do not skip the month
-    if (d.getUTCDate() !== day) d.setUTCDate(0);
-  }
+  else if (recurrence === "monthly") d.setUTCMonth(d.getUTCMonth() + 1);
   return d.toISOString();
 }
 
