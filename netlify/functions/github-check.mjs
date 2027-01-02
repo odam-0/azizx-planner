@@ -32,7 +32,7 @@ export function countFor(html, day) {
 }
 
 export default async () => {
-  const user = process.env.GITHUB_USER, goal = Number(process.env.GITHUB_DAILY_GOAL) || 8;
+  const user = process.env.GITHUB_USER, goal = Number(process.env.GITHUB_DAILY_GOAL) || 20;
   if (!user) return new Response("off");
   const now = new Date(Date.now() + TZ_MS), day = now.toISOString().slice(0, 10);
   let n = null;
